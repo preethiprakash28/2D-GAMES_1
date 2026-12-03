@@ -72,3 +72,8 @@ h1 {
   height: auto;
   aspect-ratio: 16 / 9;
 }
+
+#gameCanvas:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: -6px;
+}

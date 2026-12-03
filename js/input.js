@@ -5,6 +5,7 @@
   const handledKeys = new Set([
     "ArrowLeft",
     "ArrowRight",
+    "Escape",
     "Space",
     "ShiftLeft",
     "ShiftRight",
@@ -51,18 +52,36 @@
   }
 
   function handleKeyDown(event) {
+    const menu = window.SkateboardTrick.menu;
+    if (menu && menu.isMenuInputActive()) {
+      event.preventDefault();
+      if (!event.repeat) {
+        menu.handleMenuInput(event);
+      }
+      clearInput();
+      return;
+    }
+
     if (!handledKeys.has(event.code)) {
       return;
     }
 
     event.preventDefault();
 
-    if (event.repeat && (event.code === "KeyP" || event.code === "KeyR")) {
+    if (
+      event.repeat &&
+      (event.code === "KeyP" || event.code === "KeyR" || event.code === "Escape")
+    ) {
       return;
     }
 
-    if (event.code === "KeyP") {
-      gameState.status = gameState.status === "paused" ? "running" : "paused";
+    if (event.code === "KeyP" || event.code === "Escape") {
+      const currentScreen = menu.state.currentScreen;
+      if (currentScreen === "GAMEPLAY") {
+        menu.changeMenuScreen("PAUSED");
+      } else if (currentScreen === "PAUSED") {
+        menu.changeMenuScreen("GAMEPLAY");
+      }
       clearInput();
       gameState.player.jumpPrepared = false;
       return;

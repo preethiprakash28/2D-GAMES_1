@@ -71,7 +71,7 @@ window.SkateboardTrick = {
     score: 0,
     balance: 100,
     currentTrick: null,
-    status: "running",
+    status: "main_menu",
   },
   skatepark: Object.freeze({
     width: 1280,
@@ -153,9 +153,10 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
     collision,
     scoring,
     hud,
+    menu,
   } = window.SkateboardTrick;
 
-  if (gameState.status !== "running") {
+  if (menu.state.currentScreen !== "GAMEPLAY" || gameState.status !== "running") {
     return;
   }
 

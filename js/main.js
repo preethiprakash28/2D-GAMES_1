@@ -7,6 +7,7 @@ const {
   input,
   tricks,
   hud,
+  menu,
   updateGame,
 } = window.SkateboardTrick;
 const canvas = document.getElementById("gameCanvas");
@@ -612,8 +613,16 @@ function renderGame() {
   context = screenContext;
   clearCanvas();
   context.drawImage(sceneCanvas, 0, 0);
-  tricks.drawTrick(context, playerRenderer, gameState.player);
-  hud.drawHUD(context, gameState.player);
+  if (
+    menu.state.currentScreen === "GAMEPLAY" ||
+    menu.state.currentScreen === "PAUSED"
+  ) {
+    tricks.drawTrick(context, playerRenderer, gameState.player);
+    hud.drawHUD(context, gameState.player);
+  }
+  if (menu.state.currentScreen !== "GAMEPLAY") {
+    menu.drawMenu(context, playerRenderer, gameState.player);
+  }
 }
 
 let previousFrameTime = null;
@@ -625,12 +634,14 @@ function gameLoop(timestamp) {
   previousFrameTime = timestamp;
 
   updateGame(deltaTime);
+  menu.updateMenu(deltaTime);
   renderGame();
   window.requestAnimationFrame(gameLoop);
 }
 
 renderSceneLayers();
 context = screenContext;
+menu.initializeMenu(canvas);
 input.initializeInput();
 window.addEventListener("resize", renderGame, { passive: true });
 window.requestAnimationFrame(gameLoop);

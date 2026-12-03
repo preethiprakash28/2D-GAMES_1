@@ -336,8 +336,15 @@
     }
   }
 
+  function clearCollisionState() {
+    collisionState.crashMessage = "";
+    collisionState.messageTimeRemaining = 0;
+    collisionState.lastObstacleId = null;
+  }
+
   window.SkateboardTrick.collision = Object.freeze({
     state: collisionState,
+    clearCollisionState,
     detectObstacleCollision,
     findLandingSurface,
     findSupportSurface,
