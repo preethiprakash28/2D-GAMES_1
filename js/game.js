@@ -152,6 +152,7 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
     balance,
     collision,
     scoring,
+    hud,
   } = window.SkateboardTrick;
 
   if (gameState.status !== "running") {
@@ -176,4 +177,5 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
   tricks.updateTrick(deltaTime);
   balance.updateBalance(deltaTime);
   scoring.updateScoring(deltaTime);
+  hud.updateHUD(deltaTime);
 };
