@@ -1,6 +1,6 @@
 "use strict";
 
-const { gameState, skatepark } = window.SkateboardTrick;
+const { gameState, skatepark, playerRenderer } = window.SkateboardTrick;
 const canvas = document.getElementById("gameCanvas");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -62,7 +62,6 @@ const GROUND_BOLTS = [
 ];
 const PLATFORM_COLORS = ["#e58b68", "#e7a75c"];
 const RAMP_COLORS = ["#df8063", "#df8063", "#e9a15d"];
-const PLAYER_WHEELS = [-21, 21];
 
 function clearCanvas() {
   context.clearRect(0, 0, skatepark.width, skatepark.height);
@@ -584,113 +583,6 @@ function drawDecorations() {
   }
 }
 
-function drawRoundedRect(x, y, width, height, radius) {
-  context.beginPath();
-  context.moveTo(x + radius, y);
-  context.lineTo(x + width - radius, y);
-  context.quadraticCurveTo(x + width, y, x + width, y + radius);
-  context.lineTo(x + width, y + height - radius);
-  context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-  context.lineTo(x + radius, y + height);
-  context.quadraticCurveTo(x, y + height, x, y + height - radius);
-  context.lineTo(x, y + radius);
-  context.quadraticCurveTo(x, y, x + radius, y);
-  context.closePath();
-}
-
-function drawPlayerPlaceholder() {
-  const { x, y } = gameState.player;
-
-  context.fillStyle = "rgb(39 52 54 / 22%)";
-  context.beginPath();
-  context.ellipse(x, y - 1, 49, 9, 0, 0, Math.PI * 2);
-  context.fill();
-
-  drawRoundedRect(x - 31, y - 24, 62, 9, 4);
-  context.fillStyle = "#f3a342";
-  context.fill();
-  context.strokeStyle = "#493c42";
-  context.lineWidth = 2;
-  context.stroke();
-
-  for (const offset of PLAYER_WHEELS) {
-    context.fillStyle = "#283442";
-    context.beginPath();
-    context.arc(x + offset, y - 8, 7, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = "#d6e0d9";
-    context.beginPath();
-    context.arc(x + offset, y - 8, 2, 0, Math.PI * 2);
-    context.fill();
-  }
-
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  context.strokeStyle = "#283c5b";
-  context.lineWidth = 11;
-  context.beginPath();
-  context.moveTo(x - 4, y - 70);
-  context.lineTo(x + 15, y - 49);
-  context.lineTo(x + 8, y - 30);
-  context.moveTo(x - 2, y - 70);
-  context.lineTo(x - 17, y - 49);
-  context.lineTo(x - 10, y - 30);
-  context.stroke();
-
-  context.strokeStyle = "#f4c9a0";
-  context.lineWidth = 8;
-  context.beginPath();
-  context.moveTo(x - 3, y - 99);
-  context.lineTo(x - 25, y - 84);
-  context.lineTo(x - 39, y - 96);
-  context.moveTo(x + 4, y - 99);
-  context.lineTo(x + 25, y - 112);
-  context.lineTo(x + 37, y - 102);
-  context.stroke();
-
-  context.fillStyle = "#ed704b";
-  context.beginPath();
-  context.moveTo(x - 13, y - 112);
-  context.lineTo(x + 8, y - 116);
-  context.lineTo(x + 15, y - 71);
-  context.lineTo(x - 8, y - 68);
-  context.closePath();
-  context.fill();
-  context.strokeStyle = "#b94f45";
-  context.lineWidth = 2;
-  context.stroke();
-
-  context.fillStyle = "#f4c9a0";
-  context.beginPath();
-  context.arc(x + 2, y - 132, 15, 0, Math.PI * 2);
-  context.fill();
-
-  context.fillStyle = "#35a9a0";
-  context.beginPath();
-  context.ellipse(x + 2, y - 141, 17, 10, -0.08, Math.PI, Math.PI * 2);
-  context.lineTo(x + 19, y - 138);
-  context.quadraticCurveTo(x + 4, y - 124, x - 14, y - 137);
-  context.closePath();
-  context.fill();
-
-  context.fillStyle = "#283c5b";
-  context.beginPath();
-  context.arc(x + 9, y - 132, 1.8, 0, Math.PI * 2);
-  context.fill();
-
-  context.fillStyle = "#f4c9a0";
-  drawRoundedRect(x - 19, y - 35, 18, 8, 4);
-  context.fill();
-  drawRoundedRect(x + 2, y - 35, 19, 8, 4);
-  context.fill();
-
-  context.fillStyle = "#fff0b0";
-  context.beginPath();
-  context.arc(x - 39, y - 96, 4, 0, Math.PI * 2);
-  context.arc(x + 37, y - 102, 4, 0, Math.PI * 2);
-  context.fill();
-}
-
 function renderSceneLayers() {
   drawSky();
   drawClouds();
@@ -712,7 +604,7 @@ function renderGame() {
   context = screenContext;
   clearCanvas();
   context.drawImage(sceneCanvas, 0, 0);
-  drawPlayerPlaceholder();
+  playerRenderer.drawPlayer(context, gameState.player);
 }
 
 function gameLoop() {
