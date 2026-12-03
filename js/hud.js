@@ -1,10 +1,10 @@
 "use strict";
 
 (function registerHud() {
-  const PANEL = Object.freeze({ x: 24, y: 22, width: 278, height: 126 });
+  const PANEL = Object.freeze({ x: 24, y: 22, width: 370 });
 
-  function drawRoundedPanel(context) {
-    const { x, y, width, height } = PANEL;
+  function drawRoundedPanel(context, height) {
+    const { x, y, width } = PANEL;
     context.beginPath();
     context.moveTo(x + 12, y);
     context.lineTo(x + width - 12, y);
@@ -23,8 +23,125 @@
     context.stroke();
   }
 
-  function drawHUD(context) {
-    const { state } = window.SkateboardTrick.tricks;
+  function getSequenceLines(context, combo) {
+    context.save();
+    context.font = "11px system-ui, sans-serif";
+    const sequence = combo.tricksPerformed.length
+      ? combo.tricksPerformed.join(" + ")
+      : "No completed tricks";
+    const words = sequence.split(" ");
+    const lines = [];
+    let line = "";
+    const maxWidth = PANEL.width - 36;
+
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (line && context.measureText(candidate).width > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = candidate;
+      }
+    }
+
+    if (line) {
+      lines.push(line);
+    }
+    context.restore();
+    return lines;
+  }
+
+  function drawComboEffects(context, player, combo) {
+    if (!player) {
+      return;
+    }
+
+    if (combo.successEffectActive) {
+      const progress = Math.min(
+        combo.successEffectElapsed / combo.successEffectDuration,
+        1,
+      );
+      context.save();
+      context.globalAlpha = 1 - progress;
+      context.strokeStyle = "#75e3bd";
+      context.lineWidth = 5 * (1 - progress) + 1;
+      context.beginPath();
+      context.ellipse(
+        player.positionX,
+        player.positionY - 18,
+        24 + progress * 76,
+        10 + progress * 22,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      context.stroke();
+      context.restore();
+    }
+
+    if (combo.textAnimationActive && combo.comboCount > 0) {
+      const progress = Math.min(
+        combo.textAnimationElapsed / combo.textAnimationDuration,
+        1,
+      );
+      const pulse = 1 + Math.sin(progress * Math.PI * 4) * 0.08;
+      context.save();
+      context.globalAlpha = 1 - progress;
+      context.translate(
+        player.positionX,
+        player.positionY - player.height - 34 - progress * 18,
+      );
+      context.scale(pulse, pulse);
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.font = "700 16px system-ui, sans-serif";
+      context.fillStyle = "#ffe08a";
+      context.shadowColor = "rgb(16 34 48 / 80%)";
+      context.shadowBlur = 5;
+      context.fillText(`COMBO x${combo.comboCount}!`, 0, 0);
+      context.restore();
+    }
+
+    if (combo.scorePopupActive) {
+      const progress = Math.min(combo.scorePopupElapsed / combo.scorePopupDuration, 1);
+      context.save();
+      context.globalAlpha = 1 - progress;
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.font = "800 22px system-ui, sans-serif";
+      context.fillStyle = "#9df2c1";
+      context.shadowColor = "rgb(16 34 48 / 85%)";
+      context.shadowBlur = 6;
+      context.fillText(
+        `+${combo.scorePopup}`,
+        player.positionX,
+        player.positionY - player.height - 48 - progress * 48,
+      );
+      context.restore();
+    } else if (combo.failureMessageActive) {
+      const progress = Math.min(
+        combo.failureMessageElapsed / combo.failureMessageDuration,
+        1,
+      );
+      context.save();
+      context.globalAlpha = 1 - progress;
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.font = "800 17px system-ui, sans-serif";
+      context.fillStyle = "#ff8b79";
+      context.shadowColor = "rgb(16 34 48 / 85%)";
+      context.shadowBlur = 6;
+      context.fillText(
+        "COMBO FAILED",
+        player.positionX,
+        player.positionY - player.height - 38 - progress * 24,
+      );
+      context.restore();
+    }
+  }
+
+  function drawHUD(context, player) {
+    const { state, comboState } = window.SkateboardTrick.tricks;
     const statusColor = state.status === "COMPLETED"
       ? "#91e1a3"
       : state.status === "FAILED"
@@ -33,9 +150,20 @@
           ? "#ffe08a"
           : "#b8d5dc";
     const progress = Math.max(0, Math.min(state.progress, 1));
+    const comboScoreLabel = comboState.successfulLanding
+      ? "BANKED SCORE"
+      : "POTENTIAL SCORE";
+    const sequenceLines = getSequenceLines(context, comboState);
+    const sequenceY = PANEL.y + 92;
+    const potentialY = sequenceY + sequenceLines.length * 13 + 10;
+    const outcomeY = potentialY + 20;
+    const progressBarY = outcomeY + 14;
+    const progressTextY = progressBarY + 17;
+    const controlsY = progressTextY + 18;
+    const panelHeight = controlsY - PANEL.y + 13;
 
     context.save();
-    drawRoundedPanel(context);
+    drawRoundedPanel(context, panelHeight);
     context.textBaseline = "middle";
     context.textAlign = "left";
     context.font = "700 12px system-ui, sans-serif";
@@ -50,20 +178,59 @@
     context.fillStyle = "#fff6da";
     context.fillText(state.trickName || "Choose a trick", PANEL.x + 18, PANEL.y + 49);
 
+    context.font = "700 12px system-ui, sans-serif";
+    context.fillStyle = "#d9eff0";
+    context.fillText(`COMBO: ${comboState.comboCount}x`, PANEL.x + 18, PANEL.y + 72);
+    context.textAlign = "right";
+    context.fillStyle = "#ffe08a";
+    context.fillText(`MULTIPLIER: x${comboState.multiplier}`, PANEL.x + PANEL.width - 18, PANEL.y + 72);
+
+    context.textAlign = "left";
     context.font = "11px system-ui, sans-serif";
     context.fillStyle = "#b8ccd1";
-    context.fillText("Z Ollie   X Kickflip   C Heelflip   V Shove-it", PANEL.x + 18, PANEL.y + 75);
+    for (let index = 0; index < sequenceLines.length; index += 1) {
+      context.fillText(sequenceLines[index], PANEL.x + 18, sequenceY + index * 13);
+    }
+
+    context.font = "700 12px system-ui, sans-serif";
+    context.fillStyle = "#fff6da";
+    context.fillText(
+      `${comboScoreLabel}: ${comboState.currentComboScore}`,
+      PANEL.x + 18,
+      potentialY,
+    );
+    context.textAlign = "right";
+    context.fillStyle = "#d9eff0";
+    context.fillText(`SCORE: ${window.SkateboardTrick.gameState.score}`, PANEL.x + PANEL.width - 18, potentialY);
+
+    context.textAlign = "left";
+    context.font = "700 11px system-ui, sans-serif";
+    context.fillStyle = comboState.outcome === "SUCCESS"
+      ? "#91e1a3"
+      : comboState.outcome === "FAILED"
+        ? "#ff8b79"
+        : "#b8ccd1";
+    context.fillText(
+      comboState.message || (comboState.active ? "COMBO IN PROGRESS" : "LAND TO BANK SCORE"),
+      PANEL.x + 18,
+      outcomeY,
+    );
 
     context.fillStyle = "rgb(220 238 234 / 22%)";
-    context.fillRect(PANEL.x + 18, PANEL.y + 94, PANEL.width - 36, 9);
+    context.fillRect(PANEL.x + 18, progressBarY, PANEL.width - 36, 8);
     context.fillStyle = statusColor;
-    context.fillRect(PANEL.x + 18, PANEL.y + 94, (PANEL.width - 36) * progress, 9);
+    context.fillRect(PANEL.x + 18, progressBarY, (PANEL.width - 36) * progress, 8);
 
     context.font = "10px system-ui, sans-serif";
     context.textAlign = "right";
     context.fillStyle = "#d7e5df";
-    context.fillText(`PROGRESS ${Math.round(progress * 100)}%`, PANEL.x + PANEL.width - 18, PANEL.y + 116);
+    context.fillText(`TRICK PROGRESS ${Math.round(progress * 100)}%`, PANEL.x + PANEL.width - 18, progressTextY);
+
+    context.textAlign = "left";
+    context.fillStyle = "#b8ccd1";
+    context.fillText("Z Ollie   X Kickflip   C Heelflip   V Shove-it", PANEL.x + 18, controlsY);
     context.restore();
+    drawComboEffects(context, player, comboState);
   }
 
   window.SkateboardTrick.hud = Object.freeze({ drawHUD });

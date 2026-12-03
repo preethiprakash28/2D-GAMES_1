@@ -335,7 +335,25 @@
     player.visualScaleY = player.height / BASE_HEIGHT;
   }
 
-  function drawPlayer(context, player, trickVisual = null) {
+  function drawComboGlow(context, comboVisual) {
+    if (!comboVisual || !comboVisual.active || comboVisual.comboCount < 2) {
+      return;
+    }
+
+    const pulse = 0.6 + Math.sin(comboVisual.textAnimationElapsed * 18) * 0.2;
+    context.save();
+    context.globalAlpha = pulse;
+    context.fillStyle = "rgb(255 224 138 / 18%)";
+    context.beginPath();
+    context.ellipse(0, -25, 55, 17, 0, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#ffe08a";
+    context.lineWidth = 2;
+    context.stroke();
+    context.restore();
+  }
+
+  function drawPlayer(context, player, trickVisual = null, comboVisual = null) {
     updatePlayerVisuals(player);
 
     const ridingBob = player.animationState === "riding"
@@ -358,6 +376,7 @@
     context.ellipse(0, -1, 51, 8, 0, 0, Math.PI * 2);
     context.fill();
 
+    drawComboGlow(context, comboVisual);
     drawSkateboard(context, player, trickVisual);
     context.save();
     context.translate(0, -65);

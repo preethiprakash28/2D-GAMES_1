@@ -31,6 +31,7 @@ Open `index.html` in a modern web browser.
 - P: pause or resume
 
 Movement, jumping, gravity, and landing on the ground or configured horizontal
-platforms are implemented. Airborne tricks have individual animations, durations,
-completion/failure feedback, and a HUD. Trick combinations, balance scoring, and
-the five level designs are not implemented yet.
+platforms are implemented. Airborne tricks can be chained into combos; combo
+points use trick base values with x1/x2/x3/x4 combo multipliers and are banked
+only after a successful landing. An unfinished trick discards the pending combo.
+Balance mechanics and the five level designs are not implemented yet.

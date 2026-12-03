@@ -612,10 +612,8 @@ function renderGame() {
   context = screenContext;
   clearCanvas();
   context.drawImage(sceneCanvas, 0, 0);
-  if (!tricks.drawTrick(context, playerRenderer, gameState.player)) {
-    playerRenderer.drawPlayer(context, gameState.player);
-  }
-  hud.drawHUD(context);
+  tricks.drawTrick(context, playerRenderer, gameState.player);
+  hud.drawHUD(context, gameState.player);
 }
 
 let previousFrameTime = null;

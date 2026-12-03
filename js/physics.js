@@ -14,6 +14,7 @@
       return false;
     }
 
+    window.SkateboardTrick.tricks.beginJump();
     player.grounded = false;
     player.supportSurfaceId = null;
     player.verticalVelocity = -player.jumpStrength;
@@ -107,7 +108,7 @@
       return;
     }
 
-    window.SkateboardTrick.tricks.failTrick();
+    window.SkateboardTrick.tricks.handleLanding();
     player.positionY = surface.y;
     player.grounded = true;
     player.supportSurfaceId = surface.id;
