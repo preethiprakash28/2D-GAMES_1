@@ -19,8 +19,9 @@
     SETTINGS: "settings",
     GAMEPLAY: "running",
     PAUSED: "paused",
+    GAME_OVER: "game_over",
     LEVEL_COMPLETED: "level_completed",
-    LEVEL_FAILED: "level_failed",
+    FINAL_VICTORY: "final_victory",
   });
   const SCREENS = new Set(Object.keys(SCREEN_STATUS));
   const menuState = {
@@ -31,6 +32,9 @@
     pressedButtonTime: 0,
     notice: "",
     resetConfirmationOpen: false,
+    settingsReturnScreen: "MAIN_MENU",
+    completionNotice: "",
+    transitionElapsed: 1,
   };
   const publicState = Object.freeze({
     get currentScreen() {
@@ -607,8 +611,10 @@
       y: 570,
       width: 230,
       height: 52,
-      label: "BACK TO MENU",
-      action: () => changeMenuScreen("MAIN_MENU"),
+      label: menuState.settingsReturnScreen === "PAUSED"
+        ? "BACK TO PAUSE"
+        : "BACK TO MENU",
+      action: returnFromSettings,
     });
   }
 
@@ -665,35 +671,55 @@
   function drawPaused(context) {
     context.fillStyle = "rgb(9 26 37 / 70%)";
     context.fillRect(0, 0, 1280, 720);
-    drawPanel(context, 390, 215, 500, 300, "#ffd166");
+    drawPanel(context, 390, 150, 500, 420, "#ffd166");
     context.save();
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.font = "900 44px system-ui, sans-serif";
     context.fillStyle = "#fff1b1";
-    context.fillText("PAUSED", 640, 275);
+    context.fillText("PAUSED", 640, 210);
     context.font = "650 16px system-ui, sans-serif";
     context.fillStyle = "#e7f2e8";
-    context.fillText("Take a breather, then get back out there.", 640, 320);
+    context.fillText("Take a breather, then get back out there.", 640, 250);
     context.restore();
     addButton(context, {
       id: "resume-game",
-      x: 495,
-      y: 365,
-      width: 290,
-      height: 58,
+      x: 475,
+      y: 280,
+      width: 330,
+      height: 48,
       label: "RESUME",
       action: () => changeMenuScreen("GAMEPLAY"),
     });
     addButton(context, {
+      id: "pause-restart-level",
+      x: 475,
+      y: 338,
+      width: 330,
+      height: 48,
+      label: "RESTART LEVEL",
+      secondary: true,
+      action: () => startGame(gameState.currentLevel),
+    });
+    addButton(context, {
       id: "pause-main-menu",
-      x: 495,
-      y: 435,
-      width: 290,
-      height: 54,
+      x: 475,
+      y: 396,
+      width: 330,
+      height: 48,
       label: "MAIN MENU",
       secondary: true,
       action: () => changeMenuScreen("MAIN_MENU"),
+    });
+    addButton(context, {
+      id: "pause-settings",
+      x: 475,
+      y: 454,
+      width: 330,
+      height: 48,
+      label: "SETTINGS",
+      secondary: true,
+      action: () => changeMenuScreen("SETTINGS"),
     });
   }
 
@@ -701,8 +727,6 @@
     const level = levels.getLevelDefinition(gameState.currentLevel);
     const attempt = levels.getLevelAttempt(level.id);
     const score = scoring.getScoreSummary();
-    const finalLevel = level.id === levels.count;
-    const finalVictory = completed && finalLevel;
     context.fillStyle = "rgb(9 26 37 / 76%)";
     context.fillRect(0, 0, 1280, 720);
     drawPanel(
@@ -711,31 +735,25 @@
       112,
       620,
       496,
-      finalVictory ? "#ffd166" : completed ? "#80d9b1" : "#f18474",
+      completed ? "#80d9b1" : "#f18474",
     );
 
     context.save();
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.font = `900 ${finalVictory ? 34 : 38}px system-ui, sans-serif`;
+    context.font = "900 38px system-ui, sans-serif";
     context.fillStyle = completed ? "#fff1b1" : "#ffc2b2";
     context.fillText(
-      finalVictory
-        ? "FINAL LEVEL COMPLETED!"
-        : completed
-          ? `LEVEL ${level.id} COMPLETED!`
-          : `LEVEL ${level.id} FAILED`,
+      completed ? `LEVEL ${level.id} COMPLETED!` : "GAME OVER",
       640,
       165,
     );
     context.font = "650 16px system-ui, sans-serif";
-    context.fillStyle = finalVictory ? "#ffd166" : "#eff8e5";
+    context.fillStyle = completed ? "#eff8e5" : "#ffc2b2";
     context.fillText(
-      finalVictory
-        ? "ULTIMATE TRICK MASTER!"
-        : completed
-          ? `${level.name} complete. Level ${level.id + 1} is now unlocked.`
-          : `Too many falls. Retry ${level.name} with a fresh attempt.`,
+      completed
+        ? menuState.completionNotice || `${level.name} complete.`
+        : `${level.name} — ${attempt.lastFailure || "Attempt failed. Try again."}`,
       640,
       205,
       550,
@@ -743,7 +761,7 @@
     context.font = "800 16px system-ui, sans-serif";
     context.fillStyle = "#fff1b1";
     context.fillText(
-      `FINAL SCORE  ${score.currentScore}     BEST  ${levels.getBestScore(level.id)}`,
+      `SCORE ${score.currentScore} / TARGET ${level.scoreTarget}     BEST ${levels.getBestScore(level.id)}`,
       640,
       250,
     );
@@ -760,36 +778,20 @@
       context.fillStyle = "#f3f6e8";
       fitText(context, objective.description, 450, y, 440);
     });
-    if (!completed && attempt.lastFailure) {
-      context.textAlign = "center";
-      context.font = "650 12px system-ui, sans-serif";
-      context.fillStyle = "#ffc2b2";
-      context.fillText(attempt.lastFailure, 640, 514, 540);
-    }
     context.restore();
 
     if (completed) {
       addButton(context, {
         id: "level-completed-retry",
-        x: finalLevel ? 420 : 370,
+        x: 370,
         y: 545,
-        width: finalLevel ? 200 : 170,
+        width: 170,
         height: 54,
         label: "RETRY",
         secondary: true,
         action: () => startGame(gameState.currentLevel),
       });
-      if (finalLevel) {
-        addButton(context, {
-          id: "final-completed-main-menu",
-          x: 660,
-          y: 545,
-          width: 200,
-          height: 54,
-          label: "MAIN MENU",
-          action: () => changeMenuScreen("MAIN_MENU"),
-        });
-      } else {
+      if (level.id < levels.count) {
         addButton(context, {
           id: "level-completed-continue",
           x: 555,
@@ -799,17 +801,17 @@
           label: "CONTINUE",
           action: () => startGame(level.id + 1),
         });
-        addButton(context, {
-          id: "level-completed-main-menu",
-          x: 740,
-          y: 545,
-          width: 170,
-          height: 54,
-          label: "MAIN MENU",
-          secondary: true,
-          action: () => changeMenuScreen("MAIN_MENU"),
-        });
       }
+      addButton(context, {
+        id: "level-completed-main-menu",
+        x: 740,
+        y: 545,
+        width: 170,
+        height: 54,
+        label: "MAIN MENU",
+        secondary: true,
+        action: () => changeMenuScreen("MAIN_MENU"),
+      });
     } else {
       addButton(context, {
         id: "level-failed-retry",
@@ -820,30 +822,96 @@
         label: "RETRY",
         action: () => startGame(gameState.currentLevel),
       });
-      if (finalLevel) {
-        addButton(context, {
-          id: "final-failed-main-menu",
-          x: 660,
-          y: 545,
-          width: 200,
-          height: 54,
-          label: "MAIN MENU",
-          secondary: true,
-          action: () => changeMenuScreen("MAIN_MENU"),
-        });
-      } else {
-        addButton(context, {
-          id: "level-failed-level-select",
-          x: 660,
-          y: 545,
-          width: 200,
-          height: 54,
-          label: "LEVEL SELECT",
-          secondary: true,
-          action: () => changeMenuScreen("LEVEL_SELECT"),
-        });
-      }
+      addButton(context, {
+        id: "level-failed-main-menu",
+        x: 660,
+        y: 545,
+        width: 200,
+        height: 54,
+        label: "MAIN MENU",
+        secondary: true,
+        action: () => changeMenuScreen("MAIN_MENU"),
+      });
     }
+  }
+
+  function drawFinalVictory(context) {
+    const level = levels.getLevelDefinition(levels.count);
+    const progress = levels.getProgress();
+    const score = scoring.getScoreSummary();
+    context.fillStyle = "rgb(9 26 37 / 78%)";
+    context.fillRect(0, 0, 1280, 720);
+    drawPanel(context, 290, 65, 700, 590, "#ffd166");
+
+    context.save();
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = "950 36px system-ui, sans-serif";
+    context.fillStyle = "#fff1b1";
+    context.fillText("ULTIMATE TRICK MASTER!", 640, 118, 650);
+    context.font = "700 17px system-ui, sans-serif";
+    context.fillStyle = "#eff8e5";
+    context.fillText("Congratulations — you conquered every skatepark!", 640, 158, 640);
+    context.font = "850 16px system-ui, sans-serif";
+    context.fillStyle = "#ffd166";
+    context.fillText(
+      `FINAL SCORE ${score.currentScore}     LEVEL 5 BEST ${levels.getBestScore(level.id)}`,
+      640,
+      205,
+      640,
+    );
+    context.textAlign = "left";
+    context.font = "900 14px system-ui, sans-serif";
+    context.fillStyle = "#ffdc8a";
+    context.fillText("FIVE-LEVEL CHALLENGE", 380, 250);
+    levels.definitions.forEach((completedLevel, index) => {
+      const y = 286 + index * 42;
+      const isCompleted = levels.isLevelCompleted(completedLevel.id);
+      context.font = "850 13px system-ui, sans-serif";
+      context.fillStyle = isCompleted ? "#80d9b1" : "#f3a292";
+      context.fillText(isCompleted ? "COMPLETE" : "INCOMPLETE", 390, y);
+      context.font = "700 14px system-ui, sans-serif";
+      context.fillStyle = "#f3f6e8";
+      fitText(
+        context,
+        `LEVEL ${completedLevel.id} — ${completedLevel.name}`,
+        505,
+        y,
+        380,
+      );
+    });
+    context.textAlign = "center";
+    context.font = "900 16px system-ui, sans-serif";
+    context.fillStyle = progress.gameCompleted ? "#80d9b1" : "#f3a292";
+    context.fillText(
+      progress.gameCompleted
+        ? "GAME COMPLETE — ALL FIVE LEVELS CLEARED!"
+        : "Keep skating to complete the full game.",
+      640,
+      510,
+      640,
+    );
+    context.restore();
+
+    addButton(context, {
+      id: "final-play-again",
+      x: 405,
+      y: 560,
+      width: 220,
+      height: 56,
+      label: "PLAY AGAIN",
+      action: () => startGame(1),
+    });
+    addButton(context, {
+      id: "final-main-menu",
+      x: 655,
+      y: 560,
+      width: 220,
+      height: 56,
+      label: "MAIN MENU",
+      secondary: true,
+      action: () => changeMenuScreen("MAIN_MENU"),
+    });
   }
 
   function drawNotice(context, x, y) {
@@ -861,6 +929,11 @@
 
   function drawMenu(context, playerRenderer, player) {
     buttons = [];
+    context.save();
+    const transitionProgress = Math.min(menuState.transitionElapsed / 0.18, 1);
+    context.globalAlpha *= transitionProgress *
+      transitionProgress *
+      (3 - 2 * transitionProgress);
     if (menuState.currentScreen === "MAIN_MENU") {
       context.fillStyle = "rgb(10 29 40 / 15%)";
       context.fillRect(0, 0, 1280, 720);
@@ -879,11 +952,14 @@
       drawSettings(context);
     } else if (menuState.currentScreen === "PAUSED") {
       drawPaused(context);
+    } else if (menuState.currentScreen === "GAME_OVER") {
+      drawLevelOutcome(context, false);
     } else if (menuState.currentScreen === "LEVEL_COMPLETED") {
       drawLevelOutcome(context, true);
-    } else if (menuState.currentScreen === "LEVEL_FAILED") {
-      drawLevelOutcome(context, false);
+    } else if (menuState.currentScreen === "FINAL_VICTORY") {
+      drawFinalVictory(context);
     }
+    context.restore();
   }
 
   function setGameStatus(screen) {
@@ -893,6 +969,15 @@
   function changeMenuScreen(screen) {
     if (!SCREENS.has(screen)) {
       throw new RangeError(`Unknown menu screen: ${screen}`);
+    }
+    const previousScreen = menuState.currentScreen;
+    if (screen !== previousScreen) {
+      menuState.transitionElapsed = 0;
+    }
+    if (screen === "SETTINGS" && previousScreen !== "SETTINGS") {
+      menuState.settingsReturnScreen = previousScreen === "PAUSED"
+        ? "PAUSED"
+        : "MAIN_MENU";
     }
     menuState.currentScreen = screen;
     menuState.hoveredButtonId = null;
@@ -907,12 +992,19 @@
     setGameStatus(screen);
     input.clearInput();
     gameState.player.jumpPrepared = false;
+    if (screen !== "GAMEPLAY") {
+      audio.updateRolling(0, false, false);
+    }
     if (screen === "GAMEPLAY") {
       audio.setScene("gameplay");
     } else if (screen === "PAUSED") {
       audio.pauseMusic();
-    } else if (screen === "LEVEL_FAILED") {
+    } else if (screen === "GAME_OVER") {
       audio.setScene("menu");
+    } else if (screen === "FINAL_VICTORY") {
+      audio.setScene("victory");
+    } else if (screen === "SETTINGS" && menuState.settingsReturnScreen === "PAUSED") {
+      audio.pauseMusic();
     } else if (
       screen === "MAIN_MENU" ||
       screen === "LEVEL_SELECT" ||
@@ -921,6 +1013,12 @@
     ) {
       audio.setScene("menu");
     }
+  }
+
+  function returnFromSettings() {
+    const returnScreen = menuState.settingsReturnScreen;
+    menuState.settingsReturnScreen = "MAIN_MENU";
+    changeMenuScreen(returnScreen);
   }
 
   function startGame(levelId = levels.getProgress().selectedLevel) {
@@ -934,6 +1032,7 @@
     }
 
     const level = levels.getLevelDefinition(levelId);
+    menuState.completionNotice = "";
     const startPosition = level.startingPosition || {
       x: gameState.player.startX,
       y: gameState.player.groundY,
@@ -1017,6 +1116,8 @@
     if (event.code === "Escape" || event.code === "Backspace") {
       if (menuState.currentScreen === "PAUSED") {
         changeMenuScreen("GAMEPLAY");
+      } else if (menuState.currentScreen === "SETTINGS") {
+        returnFromSettings();
       } else if (menuState.currentScreen !== "MAIN_MENU") {
         changeMenuScreen("MAIN_MENU");
       }
@@ -1126,6 +1227,10 @@
       throw new RangeError("Menu delta time must be a non-negative number.");
     }
     menuState.elapsedTime += deltaTime;
+    menuState.transitionElapsed = Math.min(
+      menuState.transitionElapsed + deltaTime,
+      0.18,
+    );
     menuState.pressedButtonTime = Math.max(0, menuState.pressedButtonTime - deltaTime);
     for (const button of buttons) {
       const progress = hoverProgress.get(button.id) || 0;
@@ -1143,21 +1248,30 @@
         comboState: tricks.comboState,
       });
       if (attemptStatus === "FAILED") {
-        changeMenuScreen("LEVEL_FAILED");
+        changeMenuScreen("GAME_OVER");
+        audio.playEffect("game-over");
       } else {
         const wasCompleted = levels.isLevelCompleted(gameState.currentLevel);
+        const nextLevelWasUnlocked = gameState.currentLevel < levels.count &&
+          levels.isLevelUnlocked(gameState.currentLevel + 1);
         if (levels.completeLevel(gameState.currentLevel, score.currentScore)) {
           audio.playEffect("level-complete");
           if (gameState.currentLevel === levels.count) {
             audio.setScene("victory");
             audio.playEffect("final-victory");
+            changeMenuScreen("FINAL_VICTORY");
           } else {
-            if (!wasCompleted) {
+            const completedLevel = levels.getLevelDefinition(gameState.currentLevel);
+            const nextLevel = levels.getLevelDefinition(gameState.currentLevel + 1);
+            menuState.completionNotice = nextLevelWasUnlocked
+              ? `${completedLevel.name} complete.`
+              : `NEW LEVEL UNLOCKED: LEVEL ${nextLevel.id} — ${nextLevel.name}`;
+            if (!wasCompleted && !nextLevelWasUnlocked) {
               audio.playEffect("level-unlock");
             }
             audio.setScene("menu");
+            changeMenuScreen("LEVEL_COMPLETED");
           }
-          changeMenuScreen("LEVEL_COMPLETED");
         }
       }
     }

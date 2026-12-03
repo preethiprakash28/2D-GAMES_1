@@ -45,6 +45,12 @@ progress, use **Settings → Reset Progress** and confirm the warning. Safe,
 stable landings gate combo scoring and level objectives; dangerous obstacles
 reuse the existing fall and combo-failure system.
 
+Pause with **P** or **Escape**. The pause screen freezes gameplay and offers
+resume, current-level restart, settings, and main-menu options. Failed attempts
+show a retry/main-menu screen; successful levels show objectives and the next
+unlock. Finishing Level 5 opens the final victory screen, where **Play Again**
+restarts Level 1 without erasing progress.
+
 Audio uses original procedural music and sound effects through the Web Audio
 API. No external audio files are included; `assets/audio/music` and
 `assets/audio/effects` are reserved for original or properly licensed assets.

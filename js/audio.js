@@ -67,6 +67,13 @@
         { frequency: 390, slideTo: 95, duration: 0.42, waveform: "sawtooth", gain: 0.14 },
       ],
     },
+    "game-over": {
+      cooldown: 0.4,
+      notes: [
+        { frequency: 392, slideTo: 262, duration: 0.2, waveform: "triangle", gain: 0.13 },
+        { frequency: 262, slideTo: 196, delay: 0.16, duration: 0.32, waveform: "triangle", gain: 0.14 },
+      ],
+    },
     collision: {
       cooldown: 0.18,
       noise: { duration: 0.11, gain: 0.2, frequency: 620 },

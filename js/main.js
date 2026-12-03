@@ -727,7 +727,8 @@ function renderGame() {
     menu.state.currentScreen === "GAMEPLAY" ||
     menu.state.currentScreen === "PAUSED" ||
     menu.state.currentScreen === "LEVEL_COMPLETED" ||
-    menu.state.currentScreen === "LEVEL_FAILED"
+    menu.state.currentScreen === "GAME_OVER" ||
+    menu.state.currentScreen === "FINAL_VICTORY"
   ) {
     tricks.drawTrick(context, playerRenderer, gameState.player);
     hud.drawHUD(context, gameState.player);
