@@ -39,6 +39,8 @@ only after a successful landing. Balance decreases from tricks and sustained
 leaning, recovers during normal riding, and can cause a temporary fall at zero.
 The game contains exactly five configured levels with sequential unlocks,
 individual objectives, and score targets. Progress, completions, and best
-scores are saved in browser local storage. Safe, stable landings gate combo
-scoring and level objectives; dangerous obstacles reuse the existing fall and
-combo-failure system.
+scores are saved in browser local storage and persist across refreshes. Level 5
+is the final challenge; completing it marks the game complete. To erase saved
+progress, use **Settings → Reset Progress** and confirm the warning. Safe,
+stable landings gate combo scoring and level objectives; dangerous obstacles
+reuse the existing fall and combo-failure system.

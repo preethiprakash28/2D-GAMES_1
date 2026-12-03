@@ -213,6 +213,12 @@
     if (saved.unlockedLevel !== expectedUnlockedLevel) {
       return false;
     }
+    if (
+      saved.gameCompleted !== undefined &&
+      saved.gameCompleted !== (completed.size === LEVEL_COUNT)
+    ) {
+      return false;
+    }
 
     const scoreKeys = Object.keys(saved.bestScores);
     if (scoreKeys.length !== LEVEL_COUNT) {
@@ -231,7 +237,10 @@
     try {
       window.localStorage.setItem(
         PROGRESS_STORAGE_KEY,
-        JSON.stringify(progressState),
+        JSON.stringify({
+          ...progressState,
+          gameCompleted: isGameCompleted(),
+        }),
       );
       return true;
     } catch (error) {
@@ -292,6 +301,7 @@
         status: "INACTIVE",
         failedAttempts: 0,
         lastFailure: "",
+        hasSuccessfulLanding: false,
         completedTrickTypes: new Set(),
         objectives: Object.fromEntries(
           level.objectives.map((objective) => [objective.id, false]),
@@ -310,6 +320,7 @@
         failedAttempts: 0,
         remainingAttempts: 0,
         lastFailure: "",
+        hasSuccessfulLanding: false,
         objectives: Object.freeze([]),
       });
     }
@@ -318,6 +329,7 @@
       active: state.active,
       status: state.status,
       failedAttempts: state.failedAttempts,
+      hasSuccessfulLanding: state.hasSuccessfulLanding,
       remainingAttempts: Math.max(
         0,
         level.completionConditions.maximumFailedAttempts -
@@ -339,6 +351,7 @@
   function resetLevelAttempt(level, state) {
     state.failedAttempts = 0;
     state.lastFailure = "";
+    state.hasSuccessfulLanding = false;
     state.completedTrickTypes.clear();
     state.objectives = Object.fromEntries(
       level.objectives.map((objective) => [objective.id, false]),
@@ -377,8 +390,16 @@
       unlockedLevel: progressState.unlockedLevel,
       completedLevels: Object.freeze([...progressState.completedLevels]),
       selectedLevel: progressState.selectedLevel,
+      currentLevel: gameState.currentLevel,
+      gameCompleted: isGameCompleted(),
       bestScores: Object.freeze({ ...progressState.bestScores }),
     });
+  }
+
+  function isGameCompleted() {
+    return definitions.every((level) =>
+      progressState.completedLevels.includes(level.id)
+    );
   }
 
   function getBestScore(levelId) {
@@ -517,6 +538,7 @@
       !crashed;
 
     if (successfulLanding) {
+      state.hasSuccessfulLanding = true;
       for (const trickName of tricksPerformed) {
         state.completedTrickTypes.add(trickName);
       }
@@ -636,6 +658,8 @@
     const conditions = level.completionConditions;
     return state.active &&
       state.status === "IN_PROGRESS" &&
+      state.failedAttempts === 0 &&
+      state.hasSuccessfulLanding &&
       level.objectives.every(
         (objective) => state.objectives[objective.id],
       ) &&
@@ -656,14 +680,16 @@
     if (!isLevelUnlocked(levelId)) {
       return false;
     }
-    if (
-      Array.isArray(level.objectives) &&
-      !isLevelReadyToComplete(level, currentScore)
-    ) {
+    if (!isLevelReadyToComplete(level, currentScore)) {
       return false;
     }
 
     let changed = false;
+    const scoreKey = String(levelId);
+    if (currentScore > progressState.bestScores[scoreKey]) {
+      progressState.bestScores[scoreKey] = currentScore;
+      changed = true;
+    }
     if (!progressState.completedLevels.includes(levelId)) {
       progressState.completedLevels.push(levelId);
       progressState.completedLevels.sort((first, second) => first - second);
@@ -688,6 +714,32 @@
     return true;
   }
 
+  function resetProgress() {
+    progressState.unlockedLevel = 1;
+    progressState.completedLevels = [];
+    progressState.selectedLevel = 1;
+    progressState.bestScores = Object.fromEntries(
+      definitions.map((level) => [String(level.id), 0]),
+    );
+    gameState.currentLevel = 1;
+
+    for (const [levelId, state] of attemptStates) {
+      const level = getLevelDefinition(levelId);
+      state.active = false;
+      state.status = "INACTIVE";
+      state.failedAttempts = 0;
+      state.lastFailure = "";
+      state.hasSuccessfulLanding = false;
+      state.completedTrickTypes.clear();
+      state.objectives = Object.fromEntries(
+        level.objectives.map((objective) => [objective.id, false]),
+      );
+    }
+
+    persistProgress();
+    return getProgress();
+  }
+
   window.SkateboardTrick.levels = Object.freeze({
     count: LEVEL_COUNT,
     definitions,
@@ -697,6 +749,7 @@
     getLevelDefinition,
     getBestScore,
     getProgress,
+    isGameCompleted,
     isSafeLandingZone,
     isLevelCompleted,
     isLevelUnlocked,
@@ -704,6 +757,7 @@
     recordAttemptFailure,
     recordCompletedTrick,
     recordLandingResult,
+    resetProgress,
     setSelectedLevel,
     startLevelAttempt,
     updateLevelAttempt,

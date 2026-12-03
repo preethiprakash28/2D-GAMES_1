@@ -29,6 +29,7 @@
     focusedButtonId: null,
     pressedButtonTime: 0,
     notice: "",
+    resetConfirmationOpen: false,
     settings: {
       soundEnabled: true,
       musicEnabled: true,
@@ -50,6 +51,9 @@
     },
     get bestScores() {
       return levels.getProgress().bestScores;
+    },
+    get gameCompleted() {
+      return levels.isGameCompleted();
     },
     get settings() {
       return menuState.settings;
@@ -173,7 +177,7 @@
         context,
         button.label,
         button.x + 22,
-        button.y + button.height / 2 - 9,
+        button.y + button.height / 2 - (button.tertiaryText ? 17 : 9),
         button.width - 170,
       );
       context.fillStyle = button.disabled ? "#cad3d1" : "#f8f2d9";
@@ -181,9 +185,18 @@
       context.fillText(
         button.secondaryText,
         button.x + 22,
-        button.y + button.height / 2 + 13,
-        button.width - 44,
+        button.y + button.height / 2 + (button.tertiaryText ? 0 : 13),
+        button.secondaryTextWidth || button.width - 44,
       );
+      if (button.tertiaryText) {
+        context.font = "650 10px system-ui, sans-serif";
+        context.fillText(
+          button.tertiaryText,
+          button.x + 22,
+          button.y + button.height / 2 + 18,
+          button.tertiaryTextWidth || button.width - 44,
+        );
+      }
     } else {
       context.textAlign = "center";
       context.font = `850 ${button.fontSize || 20}px system-ui, sans-serif`;
@@ -381,6 +394,11 @@
       const unlocked = levels.isLevelUnlocked(level.id);
       const completed = levels.isLevelCompleted(level.id);
       const selected = level.id === progress.selectedLevel;
+      const prerequisite = unlocked
+        ? null
+        : levels.getLevelDefinition(level.id - 1);
+      const levelDetails =
+        `${level.difficulty.toUpperCase()}  |  TARGET ${level.scoreTarget.toLocaleString()}  |  BEST ${levels.getBestScore(level.id).toLocaleString()}`;
       const rowY = 160 + index * 70;
       addButton(context, {
         id: `level-${level.id}`,
@@ -389,8 +407,12 @@
         width: 600,
         height: 60,
         label: `LEVEL ${String(level.id).padStart(2, "0")}  |  ${level.name}`,
-        secondaryText:
-          `${level.difficulty.toUpperCase()}  |  TARGET ${level.scoreTarget.toLocaleString()}  |  BEST ${levels.getBestScore(level.id).toLocaleString()}`,
+        secondaryText: levelDetails,
+        secondaryTextWidth: 390,
+        tertiaryText: prerequisite
+          ? `Complete Level ${prerequisite.id} (${prerequisite.name}) to unlock`
+          : "",
+        tertiaryTextWidth: 390,
         badge: completed ? "COMPLETED" : unlocked ? "UNLOCKED" : "LOCKED",
         disabled: !unlocked,
         selected,
@@ -467,6 +489,11 @@
   }
 
   function drawSettings(context) {
+    if (menuState.resetConfirmationOpen) {
+      drawResetProgressConfirmation(context);
+      return;
+    }
+
     drawHeading(context, "SETTINGS", "Adjust your audio preferences.");
     drawPanel(context, 365, 170, 550, 420, "#f4c95d");
     const settings = menuState.settings;
@@ -531,23 +558,78 @@
       },
     });
 
-    context.textAlign = "center";
-    context.font = "600 12px system-ui, sans-serif";
-    context.fillStyle = "#c8dbd4";
-    context.fillText(
-      "Preferences are ready for audio playback when assets are added.",
-      640,
-      492,
-      470,
-    );
+    addButton(context, {
+      id: "reset-progress",
+      x: 420,
+      y: 475,
+      width: 440,
+      height: 46,
+      label: "RESET PROGRESS",
+      secondary: true,
+      action: () => {
+        menuState.resetConfirmationOpen = true;
+        menuState.hoveredButtonId = null;
+        menuState.focusedButtonId = null;
+      },
+    });
     addButton(context, {
       id: "back-settings",
       x: 525,
-      y: 515,
+      y: 530,
       width: 230,
       height: 56,
       label: "BACK TO MENU",
       action: () => changeMenuScreen("MAIN_MENU"),
+    });
+  }
+
+  function drawResetProgressConfirmation(context) {
+    context.fillStyle = "rgb(5 17 26 / 78%)";
+    context.fillRect(0, 0, 1280, 720);
+    drawPanel(context, 360, 220, 560, 280, "#f18474");
+
+    context.save();
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = "900 30px system-ui, sans-serif";
+    context.fillStyle = "#fff1b1";
+    context.fillText("RESET ALL PROGRESS?", 640, 275);
+    context.font = "650 16px system-ui, sans-serif";
+    context.fillStyle = "#eff8e5";
+    context.fillText(
+      "Completed levels and best scores will be erased.",
+      640,
+      325,
+    );
+    context.fillText("This action cannot be undone.", 640, 352);
+    context.restore();
+
+    addButton(context, {
+      id: "cancel-reset-progress",
+      x: 405,
+      y: 405,
+      width: 205,
+      height: 58,
+      label: "CANCEL",
+      secondary: true,
+      action: () => {
+        menuState.resetConfirmationOpen = false;
+        menuState.focusedButtonId = null;
+      },
+    });
+    addButton(context, {
+      id: "confirm-reset-progress",
+      x: 670,
+      y: 405,
+      width: 205,
+      height: 58,
+      label: "RESET PROGRESS",
+      action: () => {
+        levels.resetProgress();
+        menuState.resetConfirmationOpen = false;
+        changeMenuScreen("LEVEL_SELECT");
+        menuState.notice = "Progress reset. Level 1 is unlocked.";
+      },
     });
   }
 
@@ -660,9 +742,9 @@
     if (completed) {
       addButton(context, {
         id: "level-completed-retry",
-        x: 420,
+        x: finalLevel ? 420 : 370,
         y: 545,
-        width: 200,
+        width: finalLevel ? 200 : 170,
         height: 54,
         label: "RETRY",
         secondary: true,
@@ -681,12 +763,22 @@
       } else {
         addButton(context, {
           id: "level-completed-continue",
-          x: 660,
+          x: 555,
           y: 545,
-          width: 200,
+          width: 170,
           height: 54,
           label: "CONTINUE",
-          action: () => changeMenuScreen("LEVEL_SELECT"),
+          action: () => startGame(level.id + 1),
+        });
+        addButton(context, {
+          id: "level-completed-main-menu",
+          x: 740,
+          y: 545,
+          width: 170,
+          height: 54,
+          label: "MAIN MENU",
+          secondary: true,
+          action: () => changeMenuScreen("MAIN_MENU"),
         });
       }
     } else {
@@ -777,6 +869,9 @@
     menuState.hoveredButtonId = null;
     menuState.focusedButtonId = null;
     menuState.pressedButtonTime = 0;
+    if (screen !== "SETTINGS") {
+      menuState.resetConfirmationOpen = false;
+    }
     if (screen !== "LEVEL_SELECT") {
       menuState.notice = "";
     }
@@ -791,7 +886,7 @@
     }
     if (!levels.isLevelUnlocked(levelId)) {
       const requiredLevel = levels.getLevelDefinition(levelId - 1);
-      menuState.notice = `Complete Level ${levelId - 1} (${requiredLevel.name}) to unlock this park.`;
+      menuState.notice = `Complete Level ${levelId - 1} (${requiredLevel.name}) to unlock ${levels.getLevelDefinition(levelId).name}.`;
       return false;
     }
 
@@ -864,6 +959,16 @@
       return false;
     }
 
+    if (
+      menuState.currentScreen === "SETTINGS" &&
+      menuState.resetConfirmationOpen &&
+      (event.code === "Escape" || event.code === "Backspace")
+    ) {
+      menuState.resetConfirmationOpen = false;
+      menuState.focusedButtonId = null;
+      return true;
+    }
+
     if (event.code === "Escape" || event.code === "Backspace") {
       if (menuState.currentScreen === "PAUSED") {
         changeMenuScreen("GAMEPLAY");
@@ -887,7 +992,8 @@
         levels.setSelectedLevel(levelId);
         menuState.notice = "";
       } else {
-        menuState.notice = `Complete Level ${levelId - 1} to unlock ${level.name}.`;
+        const prerequisite = levels.getLevelDefinition(levelId - 1);
+        menuState.notice = `Complete Level ${prerequisite.id} (${prerequisite.name}) to unlock ${level.name}.`;
       }
       return true;
     }
@@ -909,7 +1015,9 @@
         levels.setSelectedLevel(requestedLevel);
         menuState.notice = "";
       } else {
-        menuState.notice = `Complete Level ${requestedLevel - 1} to unlock this park.`;
+        const prerequisite = levels.getLevelDefinition(requestedLevel - 1);
+        const requested = levels.getLevelDefinition(requestedLevel);
+        menuState.notice = `Complete Level ${prerequisite.id} (${prerequisite.name}) to unlock ${requested.name}.`;
       }
       return true;
     }
