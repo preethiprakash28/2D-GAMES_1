@@ -36,4 +36,7 @@ platforms are implemented. Airborne tricks can be chained into combos; combo
 points use trick base values with x1/x2/x3/x4 combo multipliers and are banked
 only after a successful landing. Balance decreases from tricks and sustained
 leaning, recovers during normal riding, and can cause a temporary fall at zero.
-The five level designs are not implemented yet.
+Collision data and reusable ground, platform, Bezier-ramp, and obstacle checks
+are prepared for exactly five level profiles. Dangerous obstacle collisions
+reuse the fall and combo-failure system. Full level layouts and level selection
+are not implemented yet.

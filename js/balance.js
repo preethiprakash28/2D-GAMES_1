@@ -28,6 +28,7 @@
     fallElapsed: 0,
     fallStartY: gameState.player.groundY,
     fallDirection: 1,
+    fallMessage: "",
   };
 
   function getCondition(value) {
@@ -62,16 +63,20 @@
     }
   }
 
-  function triggerFall() {
+  function triggerFall(message = "FALLEN - COMBO FAILED") {
     const player = gameState.player;
     if (balanceState.falling || player.fallen) {
       return false;
+    }
+    if (typeof message !== "string" || message.trim() === "") {
+      throw new TypeError("Fall message must be a non-empty string.");
     }
 
     balanceState.falling = true;
     balanceState.fallElapsed = 0;
     balanceState.fallStartY = player.positionY;
     balanceState.fallDirection = balanceState.lean < 0 ? -1 : 1;
+    balanceState.fallMessage = message;
     player.fallen = true;
     player.grounded = false;
     player.supportSurfaceId = null;
@@ -82,7 +87,7 @@
     player.rotation = 0;
     player.jumpPrepared = false;
 
-    window.SkateboardTrick.tricks.failCombo("FALLEN - COMBO FAILED");
+    window.SkateboardTrick.tricks.failCombo(message);
     input.clearInput();
     syncBalanceState();
     return true;
@@ -188,6 +193,7 @@
 
     balanceState.falling = false;
     balanceState.fallElapsed = 0;
+    balanceState.fallMessage = "";
     balanceState.lean = 0;
     balanceState.value = RECOVERY_VALUE;
     syncBalanceState();
@@ -252,6 +258,7 @@
     balanceState.lean = 0;
     balanceState.falling = false;
     balanceState.fallElapsed = 0;
+    balanceState.fallMessage = "";
     balanceState.fallStartY = player.groundY;
     balanceState.fallDirection = 1;
     if (player.fallen) {
@@ -284,6 +291,7 @@
     recoverBalance,
     reduceBalance,
     resetBalance,
+    triggerFall,
     updateBalance,
   });
 })();

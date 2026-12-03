@@ -1,7 +1,7 @@
 "use strict";
 
 (function registerPhysics() {
-  const { gameState, skatepark, input } = window.SkateboardTrick;
+  const { gameState, input, levels, collision } = window.SkateboardTrick;
 
   function resetVerticalVelocity() {
     gameState.player.verticalVelocity = 0;
@@ -65,40 +65,22 @@
     player.direction = player.speed < -0.5 ? -1 : player.speed > 0.5 ? 1 : player.direction;
   }
 
-  function overlapsSurface(player, surface) {
-    const halfBoardWidth = player.width / 2;
-    return (
-      player.positionX + halfBoardWidth > surface.x &&
-      player.positionX - halfBoardWidth < surface.x + surface.width
-    );
+  function findSupportSurface(player, collisionData = levels.getCollisionData()) {
+    return collision.findSupportSurface(player, collisionData);
   }
 
-  function findSupportSurface(player) {
-    return skatepark.collisionSurfaces.find(
-      (surface) => surface.id === player.supportSurfaceId && overlapsSurface(player, surface),
+  function checkGroundCollision(
+    previousPosition,
+    nextPosition,
+    collisionData = levels.getCollisionData(),
+  ) {
+    return collision.findLandingSurface(
+      gameState.player,
+      previousPosition,
+      nextPosition,
+      collisionData,
+      gameState.player.verticalVelocity,
     );
-  }
-
-  function checkGroundCollision(previousY, nextY) {
-    const player = gameState.player;
-
-    if (player.verticalVelocity <= 0 || nextY < previousY) {
-      return null;
-    }
-
-    let landingSurface = null;
-    for (const surface of skatepark.collisionSurfaces) {
-      const crossedSurface = previousY <= surface.y && nextY >= surface.y;
-      if (
-        crossedSurface &&
-        overlapsSurface(player, surface) &&
-        (!landingSurface || surface.y < landingSurface.y)
-      ) {
-        landingSurface = surface;
-      }
-    }
-
-    return landingSurface;
   }
 
   function handleLanding(surface) {
@@ -129,7 +111,7 @@
     }
   }
 
-  function updatePhysics(deltaTime) {
+  function updatePhysics(deltaTime, previousPosition = null) {
     if (!Number.isFinite(deltaTime) || deltaTime < 0) {
       throw new RangeError("Physics delta time must be a non-negative number.");
     }
@@ -139,10 +121,17 @@
       return;
     }
 
+    const frameStart = previousPosition || {
+      x: player.positionX,
+      y: player.positionY,
+    };
+    const collisionData = levels.getCollisionData();
+
     if (player.grounded) {
-      const supportSurface = findSupportSurface(player);
+      const supportSurface = findSupportSurface(player, collisionData);
       if (supportSurface) {
         player.positionY = supportSurface.y;
+        player.supportSurfaceId = supportSurface.id;
       } else {
         player.grounded = false;
         player.supportSurfaceId = null;
@@ -154,19 +143,42 @@
     handleJump(input.consumeJumpPress());
 
     if (player.grounded) {
+      const obstacle = collision.detectObstacleCollision(
+        player,
+        frameStart,
+        { x: player.positionX, y: player.positionY },
+        collisionData.obstacles,
+      );
+      if (obstacle) {
+        collision.handleObstacleCollision(obstacle);
+        return;
+      }
       resetVerticalVelocity();
       return;
     }
 
-    const previousY = player.positionY;
     updateAirMovement(deltaTime);
     applyGravity(deltaTime);
-    const nextY = previousY + player.verticalVelocity * deltaTime;
-    player.positionY = nextY;
+    const nextPosition = {
+      x: player.positionX,
+      y: player.positionY + player.verticalVelocity * deltaTime,
+    };
+    player.positionY = nextPosition.y;
     player.airTime += deltaTime;
-    player.animationState = player.verticalVelocity < 0 ? "jumping" : "falling";
 
-    const landingSurface = checkGroundCollision(previousY, nextY);
+    const obstacle = collision.detectObstacleCollision(
+      player,
+      frameStart,
+      nextPosition,
+      collisionData.obstacles,
+    );
+    if (obstacle) {
+      collision.handleObstacleCollision(obstacle);
+      return;
+    }
+
+    player.animationState = player.verticalVelocity < 0 ? "jumping" : "falling";
+    const landingSurface = checkGroundCollision(frameStart, nextPosition, collisionData);
     if (landingSurface) {
       handleLanding(landingSurface);
     }
@@ -175,6 +187,7 @@
   window.SkateboardTrick.physics = Object.freeze({
     applyGravity,
     checkGroundCollision,
+    findSupportSurface,
     handleJump,
     handleLanding,
     resetVerticalVelocity,

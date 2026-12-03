@@ -22,6 +22,12 @@ window.SkateboardTrick = {
       groundY: 590,
       width: 100,
       height: 150,
+      collisionBounds: Object.freeze({
+        offsetX: 0,
+        offsetY: -145,
+        width: 76,
+        height: 145,
+      }),
       speed: 0,
       horizontalSpeed: 0,
       verticalVelocity: 0,
@@ -143,12 +149,18 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
     physics,
     tricks,
     balance,
+    collision,
   } = window.SkateboardTrick;
 
   if (gameState.status !== "running") {
     return;
   }
 
+  const previousPosition = {
+    x: gameState.player.positionX,
+    y: gameState.player.positionY,
+  };
+  collision.updateCollision(deltaTime);
   const controls = input.getState();
   if (!gameState.player.fallen) {
     playerController.updatePlayerMovement(
@@ -158,7 +170,7 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
       skatepark.bounds,
     );
   }
-  physics.updatePhysics(deltaTime);
+  physics.updatePhysics(deltaTime, previousPosition);
   tricks.updateTrick(deltaTime);
   balance.updateBalance(deltaTime);
 };

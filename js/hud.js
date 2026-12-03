@@ -143,6 +143,8 @@
   function drawHUD(context, player) {
     const { state, comboState } = window.SkateboardTrick.tricks;
     const balanceState = window.SkateboardTrick.balance.state;
+    const collisionState = window.SkateboardTrick.collision.state;
+    const hasCollisionMessage = collisionState.messageTimeRemaining > 0;
     const displayStatus = balanceState.falling ? "FALLEN" : state.status;
     const statusColor = displayStatus === "COMPLETED"
       ? "#91e1a3"
@@ -165,7 +167,7 @@
     const sequenceY = PANEL.y + 92;
     const potentialY = sequenceY + sequenceLines.length * 13 + 10;
     const outcomeY = potentialY + 20;
-    const progressBarY = outcomeY + 14;
+    const progressBarY = outcomeY + (hasCollisionMessage ? 29 : 14);
     const progressTextY = progressBarY + 17;
     const controlsY = progressTextY + 18;
     const balanceY = controlsY + 20;
@@ -225,6 +227,14 @@
       PANEL.x + 18,
       outcomeY,
     );
+    if (hasCollisionMessage) {
+      context.fillStyle = "#ff8b79";
+      context.fillText(
+        collisionState.crashMessage,
+        PANEL.x + 18,
+        outcomeY + 15,
+      );
+    }
 
     context.fillStyle = "rgb(220 238 234 / 22%)";
     context.fillRect(PANEL.x + 18, progressBarY, PANEL.width - 36, 8);
