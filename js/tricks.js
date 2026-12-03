@@ -218,6 +218,8 @@
   function handleLanding(surface, balanceAtLanding) {
     const player = gameState.player;
     const balance = window.SkateboardTrick.balance;
+    const level = levels.getLevelDefinition(gameState.currentLevel);
+    const conditions = level.completionConditions || {};
     const completedTrickCount = comboState.comboCount;
     const completedTricks = [...comboState.tricksPerformed];
     const unfinishedTrick = trickState.active;
@@ -228,16 +230,30 @@
     const crashed = player.fallen ||
       balance.state.falling ||
       player.crashedThisJump;
+    const comboAttempted = comboState.active &&
+      (completedTrickCount > 0 || unfinishedTrick);
 
     if (unfinishedTrick) {
       failTrick();
     }
 
-    const comboSuccessful = !unfinishedTrick &&
-      comboState.active &&
-      comboState.comboCount > 0 &&
+    const landingBalance = balanceAtLanding ?? balance.state.value;
+    const comboSuccessful = comboAttempted &&
+      !unfinishedTrick &&
       safeLanding &&
-      !crashed;
+      !crashed &&
+      (
+        !conditions.requireStableComboLanding ||
+        landingBalance >= conditions.minimumLandingBalance
+      ) &&
+      (
+        !conditions.requireSafeLandingZone ||
+        levels.isSafeLandingZone(
+          level.id,
+          surface.id,
+          player.positionX,
+        )
+      );
     const comboScore = comboSuccessful ? comboState.currentComboScore : 0;
 
     if (comboSuccessful) {
@@ -249,26 +265,38 @@
       comboState.scorePopupActive = false;
       comboState.successEffectElapsed = 0;
       comboState.successEffectActive = true;
+    } else if (comboAttempted && comboState.active) {
+      failCombo();
+    }
+
+    const landingRecorded = levels.recordLandingResult({
+      surface,
+      positionX: player.positionX,
+      trickLanded: comboAttempted,
+      safeLanding,
+      balance: landingBalance,
+      unfinishedTrick,
+      crashed,
+      trickCount: completedTrickCount,
+      tricksPerformed: completedTricks,
+    });
+    if (
+      comboSuccessful &&
+      landingRecorded &&
+      balance.getLevelSettings().controlledLandingRecovery > 0
+    ) {
+      balance.recoverBalance(
+        balance.getLevelSettings().controlledLandingRecovery,
+      );
     }
 
     const result = scoring.awardLanding({
       comboScore,
       comboSuccessful,
       safeLanding,
-      balance: balanceAtLanding ?? balance.state.value,
+      balance: landingBalance,
       unfinishedTrick,
       crashed,
-    });
-    levels.recordLandingResult({
-      surface,
-      positionX: player.positionX,
-      trickLanded: comboSuccessful,
-      safeLanding,
-      balance: balanceAtLanding ?? balance.state.value,
-      unfinishedTrick,
-      crashed,
-      trickCount: completedTrickCount,
-      tricksPerformed: completedTricks,
     });
     return result.awardedPoints > 0;
   }

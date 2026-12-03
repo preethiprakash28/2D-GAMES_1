@@ -14,6 +14,13 @@
     "platform",
     "obstacle",
   ]);
+  const BALANCE_SETTING_KEYS = Object.freeze([
+    "trickCostMultiplier",
+    "activeTrickDrainMultiplier",
+    "comboDrainMultiplier",
+    "landingPenaltyMultiplier",
+    "controlledLandingRecovery",
+  ]);
   let storageAvailable = true;
 
   function isSurface(surface) {
@@ -82,13 +89,31 @@
       !Array.isArray(level.collision.obstacles) ||
       !level.collision.platforms.every(isSurface) ||
       !level.collision.ramps.every(isRamp) ||
-      !level.collision.obstacles.every(isObstacle)
+      !level.collision.obstacles.every(isObstacle) ||
+      (
+        level.balanceSettings !== undefined &&
+        (
+          !level.balanceSettings ||
+          BALANCE_SETTING_KEYS.some((key) =>
+            !Number.isFinite(level.balanceSettings[key]) ||
+            level.balanceSettings[key] < 0
+          )
+        )
+      ) ||
+      (
+        level.physicsSettings !== undefined &&
+        (
+          !level.physicsSettings ||
+          !Number.isFinite(level.physicsSettings.jumpStrengthMultiplier) ||
+          level.physicsSettings.jumpStrengthMultiplier <= 0
+        )
+      )
     ) {
       throw new Error(`Collision data for level ${index + 1} is incomplete.`);
     }
 
     if (
-      level.id <= 2 &&
+      level.objectives !== undefined &&
       (
         !level.startingPosition ||
         !Number.isFinite(level.startingPosition.x) ||
@@ -104,6 +129,14 @@
         typeof level.completionConditions.requireGrounded !== "boolean" ||
         typeof level.completionConditions.requireNoActiveTrick !== "boolean" ||
         typeof level.completionConditions.requireNoActiveCombo !== "boolean" ||
+        (
+          level.completionConditions.requireSafeLandingZone !== undefined &&
+          typeof level.completionConditions.requireSafeLandingZone !== "boolean"
+        ) ||
+        (
+          level.completionConditions.requireStableComboLanding !== undefined &&
+          typeof level.completionConditions.requireStableComboLanding !== "boolean"
+        ) ||
         !Number.isInteger(level.completionConditions.maximumFailedAttempts) ||
         level.completionConditions.maximumFailedAttempts < 1 ||
         !Number.isFinite(level.completionConditions.minimumLandingBalance) ||
@@ -326,6 +359,19 @@
     return getLevelDefinition(levelId).collision;
   }
 
+  function isSafeLandingZone(levelId, surfaceId, positionX) {
+    const level = getLevelDefinition(levelId);
+    if (typeof surfaceId !== "string" || !Number.isFinite(positionX)) {
+      return false;
+    }
+    return Array.isArray(level.safeLandingZones) &&
+      level.safeLandingZones.some((zone) =>
+        zone.surfaceId === surfaceId &&
+        positionX >= zone.x &&
+        positionX <= zone.x + zone.width
+      );
+  }
+
   function getProgress() {
     return Object.freeze({
       unlockedLevel: progressState.unlockedLevel,
@@ -461,11 +507,7 @@
       throw new TypeError(`Level ${level.id} landing result is invalid.`);
     }
 
-    const safeZone = level.safeLandingZones.find((zone) =>
-      zone.surfaceId === surface.id &&
-      positionX >= zone.x &&
-      positionX <= zone.x + zone.width
-    );
+    const safeZone = isSafeLandingZone(level.id, surface.id, positionX);
     const minimumBalance = level.completionConditions.minimumLandingBalance;
     const successfulLanding = trickLanded &&
       safeLanding &&
@@ -506,6 +548,9 @@
         ) {
           state.objectives[objective.id] = true;
         }
+        if (objective.requiresSafeLanding && safeZone) {
+          state.objectives[objective.id] = true;
+        }
         if (
           objective.minimumBalance &&
           balance >= objective.minimumBalance
@@ -522,9 +567,11 @@
           ? "Crash during landing"
           : unfinishedTrick
             ? "Trick was unfinished at landing"
-            : safeLanding
-              ? "Landing balance was too low"
-              : "Landing surface was unsafe",
+            : !safeLanding
+              ? "Landing surface was unsafe"
+              : !safeZone
+                ? "Landing missed a designated safe zone"
+                : "Landing balance was too low",
         level.id,
       );
     }
@@ -650,6 +697,7 @@
     getLevelDefinition,
     getBestScore,
     getProgress,
+    isSafeLandingZone,
     isLevelCompleted,
     isLevelUnlocked,
     recordBestScore,

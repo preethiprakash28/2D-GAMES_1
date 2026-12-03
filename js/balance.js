@@ -1,7 +1,7 @@
 "use strict";
 
 (function registerBalanceSystem() {
-  const { gameState, input } = window.SkateboardTrick;
+  const { gameState, input, levels } = window.SkateboardTrick;
   const BALANCE_LIMIT = 100;
   const RECOVERY_VALUE = 55;
   const FALL_DURATION = 0.9;
@@ -18,6 +18,13 @@
     kickflip: 1,
     heelflip: -1,
     "shove-it": 1,
+  });
+  const DEFAULT_SETTINGS = Object.freeze({
+    trickCostMultiplier: 1,
+    activeTrickDrainMultiplier: 1,
+    comboDrainMultiplier: 1,
+    landingPenaltyMultiplier: 1,
+    controlledLandingRecovery: 0,
   });
   const balanceState = {
     value: BALANCE_LIMIT,
@@ -61,6 +68,11 @@
     if (!Number.isFinite(amount) || amount < 0) {
       throw new RangeError(`${label} must be a non-negative finite number.`);
     }
+  }
+
+  function getLevelSettings() {
+    return levels.getLevelDefinition(gameState.currentLevel).balanceSettings ||
+      DEFAULT_SETTINGS;
   }
 
   function triggerFall(message = "FALLEN - COMBO FAILED") {
@@ -170,14 +182,20 @@
       -BALANCE_LIMIT,
       Math.min(BALANCE_LIMIT, balanceState.lean + direction * 14),
     );
-    reduceBalance(baseCost + Math.min(chainCount, 4) * 2);
+    reduceBalance(
+      (baseCost + Math.min(chainCount, 4) * 2) *
+        getLevelSettings().trickCostMultiplier,
+    );
   }
 
   function applyLandingPenalty(comboCount) {
     if (!Number.isInteger(comboCount) || comboCount < 0) {
       throw new RangeError("Landing combo count must be a non-negative integer.");
     }
-    reduceBalance(2 + Math.min(comboCount, 4) * 1.25);
+    reduceBalance(
+      (2 + Math.min(comboCount, 4) * 1.25) *
+        getLevelSettings().landingPenaltyMultiplier,
+    );
   }
 
   function finishFall() {
@@ -248,10 +266,15 @@
     }
 
     const tricks = window.SkateboardTrick.tricks;
+    const settings = getLevelSettings();
     if (tricks.state.active) {
-      reduceBalance(5 * deltaTime);
+      reduceBalance(5 * settings.activeTrickDrainMultiplier * deltaTime);
     } else if (tricks.comboState.active && tricks.comboState.comboCount > 0) {
-      reduceBalance((1.5 + tricks.comboState.comboCount * 1.5) * deltaTime);
+      reduceBalance(
+        (1.5 + tricks.comboState.comboCount * 1.5) *
+          settings.comboDrainMultiplier *
+          deltaTime,
+      );
     }
   }
 
@@ -291,6 +314,7 @@
     applyLandingPenalty,
     applyTrick,
     checkBalanceFailure,
+    getLevelSettings,
     initializeBalance,
     recoverBalance,
     reduceBalance,

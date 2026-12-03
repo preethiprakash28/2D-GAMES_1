@@ -644,10 +644,20 @@
 
     if (completed) {
       addButton(context, {
-        id: "level-completed-continue",
-        x: 510,
+        id: "level-completed-retry",
+        x: 420,
         y: 545,
-        width: 260,
+        width: 200,
+        height: 54,
+        label: "RETRY",
+        secondary: true,
+        action: () => startGame(gameState.currentLevel),
+      });
+      addButton(context, {
+        id: "level-completed-continue",
+        x: 660,
+        y: 545,
+        width: 200,
         height: 54,
         label: "CONTINUE",
         action: () => changeMenuScreen("LEVEL_SELECT"),

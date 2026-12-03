@@ -17,7 +17,10 @@
     window.SkateboardTrick.tricks.beginJump();
     player.grounded = false;
     player.supportSurfaceId = null;
-    player.verticalVelocity = -player.jumpStrength;
+    const jumpStrengthMultiplier = levels.getLevelDefinition(
+      gameState.currentLevel,
+    ).physicsSettings?.jumpStrengthMultiplier ?? 1;
+    player.verticalVelocity = -player.jumpStrength * jumpStrengthMultiplier;
     player.airTime = 0;
     player.crashedThisJump = false;
     player.landingTime = 0;
@@ -94,7 +97,6 @@
 
     const comboWasActive = tricks.comboState.active;
     const comboCount = tricks.comboState.comboCount;
-    const balanceAtLanding = balance.state.value;
     player.positionY = surface.y;
     player.grounded = true;
     player.supportSurfaceId = surface.id;
@@ -109,7 +111,7 @@
       balance.applyLandingPenalty(comboCount);
     }
     if (!player.fallen) {
-      tricks.handleLanding(surface, balanceAtLanding);
+      tricks.handleLanding(surface, balance.state.value);
     }
   }
 
