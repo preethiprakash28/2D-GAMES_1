@@ -8,6 +8,7 @@ const {
   tricks,
   hud,
   menu,
+  levels,
   updateGame,
 } = window.SkateboardTrick;
 const canvas = document.getElementById("gameCanvas");
@@ -77,9 +78,10 @@ function clearCanvas() {
 }
 
 function drawSky() {
+  const { environment } = levels.getLevelDefinition(gameState.currentLevel);
   const sky = context.createLinearGradient(0, 0, 0, skatepark.ground.y);
-  sky.addColorStop(0, "#45bce9");
-  sky.addColorStop(0.52, "#91dcf1");
+  sky.addColorStop(0, environment.skyTop);
+  sky.addColorStop(0.52, environment.horizon);
   sky.addColorStop(1, "#f4d8ad");
   context.fillStyle = sky;
   context.fillRect(0, 0, skatepark.width, skatepark.ground.y);
@@ -120,7 +122,8 @@ function drawClouds() {
 }
 
 function drawCityBackground() {
-  context.fillStyle = "#a9cdb9";
+  const { environment } = levels.getLevelDefinition(gameState.currentLevel);
+  context.fillStyle = environment.horizon;
   context.beginPath();
   context.moveTo(0, 394);
   context.quadraticCurveTo(170, 335, 330, 390);
@@ -132,7 +135,7 @@ function drawCityBackground() {
   context.closePath();
   context.fill();
 
-  context.fillStyle = "#8ab5a8";
+  context.fillStyle = environment.groundBottom;
   context.beginPath();
   context.moveTo(0, 435);
   context.quadraticCurveTo(210, 385, 400, 433);
@@ -313,10 +316,11 @@ function drawMiddleGround() {
 
 function drawSkateparkGround() {
   const ground = skatepark.ground;
+  const { environment } = levels.getLevelDefinition(gameState.currentLevel);
   const concrete = context.createLinearGradient(0, ground.y, 0, skatepark.height);
-  concrete.addColorStop(0, "#d6d7cd");
-  concrete.addColorStop(0.48, "#c0cbc5");
-  concrete.addColorStop(1, "#a9b8b2");
+  concrete.addColorStop(0, environment.groundTop);
+  concrete.addColorStop(0.48, environment.groundBottom);
+  concrete.addColorStop(1, environment.groundBottom);
   context.fillStyle = concrete;
   context.fillRect(ground.x, ground.y, ground.width, ground.height);
 
@@ -443,6 +447,71 @@ function drawRamps() {
   drawRamp(skatepark.beginnerRamp, "#eab064");
   for (let index = 0; index < skatepark.ramps.length; index += 1) {
     drawRamp(skatepark.ramps[index], RAMP_COLORS[index]);
+  }
+}
+
+function drawConfiguredLevelGeometry(level) {
+  const { collision: collisionData, environment } = level;
+
+  for (const platform of collisionData.platforms) {
+    drawPlatform({ ...platform, height: 24 }, environment.platform);
+  }
+  for (const ramp of collisionData.ramps) {
+    drawRamp({ ...ramp, thickness: 28 }, environment.ramp);
+  }
+  for (const obstacle of collisionData.obstacles) {
+    const color = obstacle.dangerous ? environment.obstacle : "#74b9a2";
+    if (obstacle.type === "rail") {
+      const supportBottom = Math.min(
+        skatepark.ground.y,
+        obstacle.y + obstacle.height + 24,
+      );
+      context.fillStyle = environment.obstacle;
+      context.fillRect(obstacle.x + 7, obstacle.y + obstacle.height, 5, supportBottom - obstacle.y);
+      context.fillRect(
+        obstacle.x + obstacle.width - 12,
+        obstacle.y + obstacle.height,
+        5,
+        supportBottom - obstacle.y,
+      );
+      context.lineCap = "round";
+      context.strokeStyle = color;
+      context.lineWidth = Math.max(6, obstacle.height);
+      context.beginPath();
+      context.moveTo(obstacle.x, obstacle.y + obstacle.height / 2);
+      context.lineTo(obstacle.x + obstacle.width, obstacle.y + obstacle.height / 2);
+      context.stroke();
+      context.strokeStyle = "#e7eee0";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(obstacle.x + 3, obstacle.y + 1);
+      context.lineTo(obstacle.x + obstacle.width - 3, obstacle.y + 1);
+      context.stroke();
+      continue;
+    }
+
+    context.fillStyle = color;
+    context.fillRect(
+      obstacle.x,
+      obstacle.y,
+      obstacle.width,
+      obstacle.height,
+    );
+    context.fillStyle = "rgb(255 240 176 / 78%)";
+    context.fillRect(
+      obstacle.x,
+      obstacle.y,
+      obstacle.width,
+      Math.min(5, obstacle.height),
+    );
+    context.strokeStyle = environment.obstacle;
+    context.lineWidth = 2;
+    context.strokeRect(
+      obstacle.x,
+      obstacle.y,
+      obstacle.width,
+      obstacle.height,
+    );
   }
 }
 
@@ -593,6 +662,7 @@ function drawDecorations() {
 }
 
 function renderSceneLayers() {
+  const level = levels.getLevelDefinition(gameState.currentLevel);
   drawSky();
   drawClouds();
   drawCityBackground();
@@ -601,15 +671,27 @@ function renderSceneLayers() {
   drawFences();
   drawMiddleGround();
   drawSkateparkGround();
-  drawRamps();
-  drawHalfPipe();
-  drawStairs();
-  drawLedges();
-  drawRails();
+  if (level.id === 1) {
+    drawRamps();
+    drawHalfPipe();
+    drawStairs();
+    drawLedges();
+    drawRails();
+  } else {
+    drawConfiguredLevelGeometry(level);
+  }
   drawDecorations();
 }
 
+let renderedLevelId = null;
+
 function renderGame() {
+  if (renderedLevelId !== gameState.currentLevel) {
+    context = sceneContext;
+    clearCanvas();
+    renderSceneLayers();
+    renderedLevelId = gameState.currentLevel;
+  }
   context = screenContext;
   clearCanvas();
   context.drawImage(sceneCanvas, 0, 0);
@@ -640,6 +722,7 @@ function gameLoop(timestamp) {
 }
 
 renderSceneLayers();
+renderedLevelId = gameState.currentLevel;
 context = screenContext;
 menu.initializeMenu(canvas);
 input.initializeInput();

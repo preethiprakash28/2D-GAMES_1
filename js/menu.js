@@ -19,18 +19,9 @@
     GAMEPLAY: "running",
     PAUSED: "paused",
   });
-  const DIFFICULTIES = Object.freeze([
-    "Easy",
-    "Easy–Medium",
-    "Medium",
-    "Hard",
-    "Very Hard",
-  ]);
   const SCREENS = new Set(Object.keys(SCREEN_STATUS));
   const menuState = {
     currentScreen: "MAIN_MENU",
-    unlockedLevel: 1,
-    selectedLevel: 1,
     elapsedTime: 0,
     hoveredButtonId: null,
     focusedButtonId: null,
@@ -42,6 +33,26 @@
       volume: 70,
     },
   };
+  const publicState = Object.freeze({
+    get currentScreen() {
+      return menuState.currentScreen;
+    },
+    get unlockedLevel() {
+      return levels.getProgress().unlockedLevel;
+    },
+    get completedLevels() {
+      return levels.getProgress().completedLevels;
+    },
+    get selectedLevel() {
+      return levels.getProgress().selectedLevel;
+    },
+    get bestScores() {
+      return levels.getProgress().bestScores;
+    },
+    get settings() {
+      return menuState.settings;
+    },
+  });
   const hoverProgress = new Map();
   let canvas = null;
   let buttons = [];
@@ -280,44 +291,129 @@
     context.fillText("MOUSE / ENTER TO SELECT", 640, 630);
   }
 
+  function drawLevelPreview(context, level, x, y, width, height) {
+    const { collision: surfaces, environment } = level;
+    const groundY = surfaces.ground.y;
+    const surfaceHeights = [
+      ...surfaces.platforms.map((surface) => surface.y),
+      ...surfaces.ramps.flatMap((ramp) => [
+        ramp.start.y,
+        ramp.control1.y,
+        ramp.control2.y,
+        ramp.end.y,
+      ]),
+      ...surfaces.obstacles.map((obstacle) => obstacle.y),
+    ];
+    const highestPoint = Math.min(groundY, ...surfaceHeights);
+    const verticalRange = Math.max(90, groundY - highestPoint);
+    const scaleY = (height - 10) / verticalRange;
+    const mapX = (value) => x + (value / surfaces.ground.width) * width;
+    const mapY = (value) => y + height - 5 - (groundY - value) * scaleY;
+
+    context.save();
+    roundedRect(context, x, y, width, height, 8);
+    context.clip();
+    const sky = context.createLinearGradient(x, y, x, y + height);
+    sky.addColorStop(0, environment.skyTop);
+    sky.addColorStop(0.78, environment.horizon);
+    sky.addColorStop(1, environment.groundBottom);
+    context.fillStyle = sky;
+    context.fillRect(x, y, width, height);
+    context.fillStyle = environment.groundTop;
+    context.fillRect(x, y + height - 7, width, 7);
+
+    for (const ramp of surfaces.ramps) {
+      context.beginPath();
+      context.moveTo(mapX(ramp.start.x), mapY(ramp.start.y));
+      context.bezierCurveTo(
+        mapX(ramp.control1.x),
+        mapY(ramp.control1.y),
+        mapX(ramp.control2.x),
+        mapY(ramp.control2.y),
+        mapX(ramp.end.x),
+        mapY(ramp.end.y),
+      );
+      context.strokeStyle = environment.ramp;
+      context.lineWidth = 4;
+      context.lineCap = "round";
+      context.stroke();
+    }
+
+    for (const platform of surfaces.platforms) {
+      const platformX = mapX(platform.x);
+      const platformY = mapY(platform.y);
+      const platformWidth = Math.max(4, (platform.width / surfaces.ground.width) * width);
+      context.fillStyle = environment.platform;
+      context.fillRect(platformX, platformY - 2, platformWidth, 4);
+    }
+
+    for (const obstacle of surfaces.obstacles) {
+      const obstacleX = mapX(obstacle.x);
+      const obstacleY = mapY(obstacle.y);
+      const obstacleWidth = Math.max(3, (obstacle.width / surfaces.ground.width) * width);
+      const obstacleHeight = Math.max(3, obstacle.height * scaleY);
+      context.fillStyle = environment.obstacle;
+      context.fillRect(
+        obstacleX,
+        obstacleY,
+        obstacleWidth,
+        Math.min(height - 6, obstacleHeight),
+      );
+    }
+    context.restore();
+
+    context.save();
+    roundedRect(context, x, y, width, height, 8);
+    context.strokeStyle = "rgb(255 246 216 / 75%)";
+    context.lineWidth = 1.5;
+    context.stroke();
+    context.restore();
+  }
+
   function drawLevelSelect(context) {
     drawHeading(context, "CHOOSE YOUR PARK", "Five levels, from first ollie to ultimate challenge.");
     drawPanel(context, 275, 145, 730, 490, "#80d9b1");
-    const levelsToShow = levels.definitions;
+    const progress = levels.getProgress();
 
-    levelsToShow.forEach((level, index) => {
-      const unlocked = level.id <= menuState.unlockedLevel;
-      const selected = level.id === menuState.selectedLevel;
+    levels.definitions.forEach((level, index) => {
+      const unlocked = levels.isLevelUnlocked(level.id);
+      const completed = levels.isLevelCompleted(level.id);
+      const selected = level.id === progress.selectedLevel;
+      const rowY = 160 + index * 70;
       addButton(context, {
         id: `level-${level.id}`,
         x: 340,
-        y: 160 + index * 70,
+        y: rowY,
         width: 600,
         height: 60,
         label: `LEVEL ${String(level.id).padStart(2, "0")}  |  ${level.name}`,
-        secondaryText: `DIFFICULTY: ${DIFFICULTIES[index]}`,
-        badge: unlocked ? "UNLOCKED" : "LOCKED",
+        secondaryText:
+          `${level.difficulty.toUpperCase()}  |  TARGET ${level.scoreTarget.toLocaleString()}  |  BEST ${levels.getBestScore(level.id).toLocaleString()}`,
+        badge: completed ? "COMPLETED" : unlocked ? "UNLOCKED" : "LOCKED",
         disabled: !unlocked,
         selected,
         action: () => {
           if (!unlocked) {
-            menuState.notice = `Complete Level ${level.id - 1} to unlock this park.`;
+            const prerequisite = levels.getLevelDefinition(level.id - 1);
+            menuState.notice = `Complete Level ${level.id - 1} (${prerequisite.name}) to unlock ${level.name}.`;
             return;
           }
-          menuState.selectedLevel = level.id;
+          levels.setSelectedLevel(level.id);
           menuState.notice = "";
         },
       });
+      drawLevelPreview(context, level, 770, rowY + 8, 80, 44);
     });
 
+    const selectedLevel = progress.selectedLevel;
     addButton(context, {
       id: "start-selected-level",
       x: 425,
       y: 525,
       width: 205,
       height: 58,
-      label: `PLAY LEVEL ${menuState.selectedLevel}`,
-      action: () => startGame(menuState.selectedLevel),
+      label: `PLAY LEVEL ${selectedLevel}`,
+      action: () => startGame(selectedLevel),
     });
     addButton(context, {
       id: "back-levels",
@@ -544,16 +640,17 @@
     gameState.player.jumpPrepared = false;
   }
 
-  function startGame(levelId = menuState.selectedLevel) {
+  function startGame(levelId = levels.getProgress().selectedLevel) {
     if (!Number.isInteger(levelId) || levelId < 1 || levelId > levels.count) {
       throw new RangeError(`Level must be between 1 and ${levels.count}.`);
     }
-    if (levelId > menuState.unlockedLevel) {
-      menuState.notice = `Complete Level ${levelId - 1} to unlock this park.`;
+    if (!levels.isLevelUnlocked(levelId)) {
+      const requiredLevel = levels.getLevelDefinition(levelId - 1);
+      menuState.notice = `Complete Level ${levelId - 1} (${requiredLevel.name}) to unlock this park.`;
       return false;
     }
 
-    menuState.selectedLevel = levelId;
+    levels.setSelectedLevel(levelId);
     tricks.resetTrick();
     playerController.resetPlayerPosition(gameState.player, window.SkateboardTrick.skatepark.bounds);
     balance.resetBalance();
@@ -633,8 +730,8 @@
     ) {
       const levelId = Number(event.code.slice(-1));
       const level = levels.getLevelDefinition(levelId);
-      if (levelId <= menuState.unlockedLevel) {
-        menuState.selectedLevel = levelId;
+      if (levels.isLevelUnlocked(levelId)) {
+        levels.setSelectedLevel(levelId);
         menuState.notice = "";
       } else {
         menuState.notice = `Complete Level ${levelId - 1} to unlock ${level.name}.`;
@@ -650,13 +747,17 @@
       const direction = event.code === "ArrowDown" || event.code === "ArrowRight"
         ? 1
         : -1;
-      menuState.selectedLevel = Math.max(
+      const selectedLevel = levels.getProgress().selectedLevel;
+      const requestedLevel = Math.max(
         1,
-        Math.min(levels.count, menuState.selectedLevel + direction),
+        Math.min(levels.count, selectedLevel + direction),
       );
-      menuState.notice = menuState.selectedLevel > menuState.unlockedLevel
-        ? `Complete Level ${menuState.selectedLevel - 1} to unlock this park.`
-        : "";
+      if (levels.isLevelUnlocked(requestedLevel)) {
+        levels.setSelectedLevel(requestedLevel);
+        menuState.notice = "";
+      } else {
+        menuState.notice = `Complete Level ${requestedLevel - 1} to unlock this park.`;
+      }
       return true;
     }
 
@@ -670,7 +771,7 @@
     }
     if (event.code === "Enter" || event.code === "Space") {
       if (menuState.currentScreen === "LEVEL_SELECT") {
-        startGame(menuState.selectedLevel);
+        startGame(levels.getProgress().selectedLevel);
       } else {
         const button = buttons.find((item) =>
           item.id === menuState.focusedButtonId && !item.disabled
@@ -722,20 +823,16 @@
       hoverProgress.set(button.id, progress + (target - progress) * (1 - Math.exp(-14 * deltaTime)));
     }
 
-    if (
-      menuState.currentScreen === "GAMEPLAY" &&
-      scoring.getScoreSummary().targetReached
-    ) {
-      const completedLevel = gameState.currentLevel;
-      menuState.unlockedLevel = Math.min(
-        levels.count,
-        Math.max(menuState.unlockedLevel, completedLevel + 1),
-      );
+    if (menuState.currentScreen === "GAMEPLAY") {
+      const score = scoring.getScoreSummary();
+      if (score.targetReached) {
+        levels.completeLevel(gameState.currentLevel, score.currentScore);
+      }
     }
   }
 
   window.SkateboardTrick.menu = Object.freeze({
-    state: menuState,
+    state: publicState,
     changeMenuScreen,
     drawMenu,
     handleMenuInput,

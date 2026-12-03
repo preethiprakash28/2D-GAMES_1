@@ -15,7 +15,6 @@
     landingBonus: 0,
     bestLevelScore: 0,
     levelScoreTarget: 0,
-    bestScores: Object.create(null),
     pendingTrickScore: 0,
     pendingLastTrickPoints: 0,
     pendingComboBonus: 0,
@@ -36,12 +35,10 @@
   }
 
   function updateBestLevelScore() {
-    const levelKey = String(scoreState.activeLevelId);
-    const previousBest = scoreState.bestScores[levelKey] || 0;
-    if (scoreState.currentScore > previousBest) {
-      scoreState.bestScores[levelKey] = scoreState.currentScore;
-    }
-    scoreState.bestLevelScore = scoreState.bestScores[levelKey] || 0;
+    scoreState.bestLevelScore = levels.recordBestScore(
+      scoreState.activeLevelId,
+      scoreState.currentScore,
+    );
   }
 
   function syncActiveLevel() {
@@ -66,7 +63,7 @@
     scoreState.popupElapsed = 0;
     scoreState.popupActive = false;
     scoreState.levelScoreTarget = level.scoreTarget;
-    scoreState.bestLevelScore = scoreState.bestScores[String(level.id)] || 0;
+    scoreState.bestLevelScore = levels.getBestScore(level.id);
   }
 
   function validatePoints(points, label) {
@@ -85,7 +82,6 @@
     scoreState.landingBonus = 0;
     scoreState.bestLevelScore = 0;
     scoreState.levelScoreTarget = 0;
-    scoreState.bestScores = Object.create(null);
     scoreState.landingApproved = false;
     scoreState.landingScored = false;
     scoreState.popupPoints = 0;
@@ -243,7 +239,7 @@
     scoreState.comboBonus = 0;
     scoreState.landingBonus = 0;
     scoreState.levelScoreTarget = level.scoreTarget;
-    scoreState.bestLevelScore = scoreState.bestScores[String(level.id)] || 0;
+    scoreState.bestLevelScore = levels.getBestScore(level.id);
     scoreState.landingApproved = false;
     scoreState.landingScored = false;
     scoreState.popupPoints = 0;
