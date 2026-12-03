@@ -88,7 +88,8 @@
       !config ||
       trickState.active ||
       gameState.status !== "running" ||
-      gameState.player.grounded
+      gameState.player.grounded ||
+      gameState.player.fallen
     ) {
       return false;
     }
@@ -114,6 +115,10 @@
     comboState.message = "";
     gameState.currentTrick = config.name;
     updateVisualTransform();
+    window.SkateboardTrick.balance.applyTrick(trickType, comboState.comboCount);
+    if (gameState.player.fallen) {
+      return false;
+    }
     return true;
   }
 

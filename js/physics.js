@@ -10,7 +10,7 @@
   function handleJump(jumpPressed) {
     const player = gameState.player;
 
-    if (!jumpPressed || !player.grounded) {
+    if (!jumpPressed || !player.grounded || player.fallen) {
       return false;
     }
 
@@ -103,12 +103,14 @@
 
   function handleLanding(surface) {
     const player = gameState.player;
+    const { tricks, balance } = window.SkateboardTrick;
 
     if (player.grounded) {
       return;
     }
 
-    window.SkateboardTrick.tricks.handleLanding();
+    const comboWasActive = tricks.comboState.active;
+    const comboCount = tricks.comboState.comboCount;
     player.positionY = surface.y;
     player.grounded = true;
     player.supportSurfaceId = surface.id;
@@ -118,6 +120,13 @@
     player.jumpPrepared = false;
     player.animationState = "landing";
     resetVerticalVelocity();
+
+    if (comboWasActive) {
+      balance.applyLandingPenalty(comboCount);
+    }
+    if (!player.fallen) {
+      tricks.handleLanding();
+    }
   }
 
   function updatePhysics(deltaTime) {
@@ -126,6 +135,9 @@
     }
 
     const player = gameState.player;
+    if (player.fallen) {
+      return;
+    }
 
     if (player.grounded) {
       const supportSurface = findSupportSurface(player);

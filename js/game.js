@@ -56,12 +56,13 @@ window.SkateboardTrick = {
       lastAirTime: 0,
       landingTime: 0,
       supportSurfaceId: "ground",
+      fallen: false,
       jumpPrepared: false,
       wheelRotation: 0,
       animationTime: 0,
     },
     score: 0,
-    balance: 0,
+    balance: 100,
     currentTrick: null,
     status: "running",
   },
@@ -134,19 +135,30 @@ window.SkateboardTrick = {
 };
 
 window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
-  const { gameState, skatepark, input, playerController, physics, tricks } = window.SkateboardTrick;
+  const {
+    gameState,
+    skatepark,
+    input,
+    playerController,
+    physics,
+    tricks,
+    balance,
+  } = window.SkateboardTrick;
 
   if (gameState.status !== "running") {
     return;
   }
 
   const controls = input.getState();
-  playerController.updatePlayerMovement(
-    gameState.player,
-    controls,
-    deltaTime,
-    skatepark.bounds,
-  );
+  if (!gameState.player.fallen) {
+    playerController.updatePlayerMovement(
+      gameState.player,
+      controls,
+      deltaTime,
+      skatepark.bounds,
+    );
+  }
   physics.updatePhysics(deltaTime);
   tricks.updateTrick(deltaTime);
+  balance.updateBalance(deltaTime);
 };

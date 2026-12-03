@@ -10,6 +10,8 @@
     "ShiftRight",
     "KeyR",
     "KeyP",
+    "KeyA",
+    "KeyD",
     "KeyZ",
     "KeyX",
     "KeyC",
@@ -28,6 +30,8 @@
     boost: false,
     jumpPrepared: false,
     jumpPressed: false,
+    balanceLeft: false,
+    balanceRight: false,
   };
   let initialized = false;
 
@@ -36,6 +40,8 @@
     controls.right = pressedKeys.has("ArrowRight");
     controls.boost = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
     controls.jumpPrepared = pressedKeys.has("Space");
+    controls.balanceLeft = pressedKeys.has("KeyA");
+    controls.balanceRight = pressedKeys.has("KeyD");
   }
 
   function clearInput() {
@@ -65,13 +71,19 @@
     if (event.code === "KeyR") {
       playerController.resetPlayerPosition(gameState.player, skatepark.bounds);
       window.SkateboardTrick.tricks.resetTrick();
+      window.SkateboardTrick.balance.resetBalance();
       clearInput();
       return;
     }
 
     const wasPressed = pressedKeys.has(event.code);
     pressedKeys.add(event.code);
-    if (event.code === "Space" && !wasPressed && gameState.status === "running") {
+    if (
+      event.code === "Space" &&
+      !wasPressed &&
+      gameState.status === "running" &&
+      !gameState.player.fallen
+    ) {
       controls.jumpPressed = true;
     }
     if (trickKeys[event.code] && !wasPressed && gameState.status === "running") {

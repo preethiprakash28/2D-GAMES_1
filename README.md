@@ -21,6 +21,7 @@ Open `index.html` in a modern web browser.
 
 - Right Arrow: accelerate forward
 - Left Arrow: brake, then roll backward
+- A / D: adjust skateboard balance left / right
 - Shift + Right Arrow: accelerate with a temporary speed boost
 - Space: jump while grounded
 - Z: Ollie while airborne
@@ -33,5 +34,6 @@ Open `index.html` in a modern web browser.
 Movement, jumping, gravity, and landing on the ground or configured horizontal
 platforms are implemented. Airborne tricks can be chained into combos; combo
 points use trick base values with x1/x2/x3/x4 combo multipliers and are banked
-only after a successful landing. An unfinished trick discards the pending combo.
-Balance mechanics and the five level designs are not implemented yet.
+only after a successful landing. Balance decreases from tricks and sustained
+leaning, recovers during normal riding, and can cause a temporary fall at zero.
+The five level designs are not implemented yet.

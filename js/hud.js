@@ -142,14 +142,22 @@
 
   function drawHUD(context, player) {
     const { state, comboState } = window.SkateboardTrick.tricks;
-    const statusColor = state.status === "COMPLETED"
+    const balanceState = window.SkateboardTrick.balance.state;
+    const displayStatus = balanceState.falling ? "FALLEN" : state.status;
+    const statusColor = displayStatus === "COMPLETED"
       ? "#91e1a3"
-      : state.status === "FAILED"
+      : displayStatus === "FAILED" || displayStatus === "FALLEN"
         ? "#ff8b79"
-        : state.status === "IN AIR"
+        : displayStatus === "IN AIR"
           ? "#ffe08a"
           : "#b8d5dc";
     const progress = Math.max(0, Math.min(state.progress, 1));
+    const balanceValue = Math.max(0, Math.min(balanceState.value, 100));
+    const balanceColor = balanceState.falling || balanceValue < 40
+      ? "#ff8b79"
+      : balanceValue < 70
+        ? "#ffd166"
+        : "#75d6a5";
     const comboScoreLabel = comboState.successfulLanding
       ? "BANKED SCORE"
       : "POTENTIAL SCORE";
@@ -160,7 +168,9 @@
     const progressBarY = outcomeY + 14;
     const progressTextY = progressBarY + 17;
     const controlsY = progressTextY + 18;
-    const panelHeight = controlsY - PANEL.y + 13;
+    const balanceY = controlsY + 20;
+    const balanceBarY = balanceY + 11;
+    const panelHeight = balanceBarY + 19 - PANEL.y;
 
     context.save();
     drawRoundedPanel(context, panelHeight);
@@ -171,7 +181,7 @@
     context.fillText("TRICK", PANEL.x + 18, PANEL.y + 21);
     context.textAlign = "right";
     context.fillStyle = statusColor;
-    context.fillText(state.status, PANEL.x + PANEL.width - 18, PANEL.y + 21);
+    context.fillText(displayStatus, PANEL.x + PANEL.width - 18, PANEL.y + 21);
 
     context.textAlign = "left";
     context.font = "700 20px system-ui, sans-serif";
@@ -228,7 +238,45 @@
 
     context.textAlign = "left";
     context.fillStyle = "#b8ccd1";
-    context.fillText("Z Ollie   X Kickflip   C Heelflip   V Shove-it", PANEL.x + 18, controlsY);
+    context.fillText(
+      "A/D Balance   Z Ollie   X Kickflip   C Heelflip   V Shove-it",
+      PANEL.x + 18,
+      controlsY,
+    );
+
+    context.font = "700 11px system-ui, sans-serif";
+    context.fillStyle = "#d9eff0";
+    context.fillText("BALANCE", PANEL.x + 18, balanceY);
+    context.textAlign = "right";
+    context.fillStyle = balanceColor;
+    context.fillText(
+      balanceState.falling
+        ? `${Math.round(balanceValue)}% FALLEN`
+        : `${Math.round(balanceValue)}% ${balanceState.condition}`,
+      PANEL.x + PANEL.width - 18,
+      balanceY,
+    );
+    context.fillStyle = "rgb(220 238 234 / 22%)";
+    context.fillRect(PANEL.x + 18, balanceBarY, PANEL.width - 36, 8);
+    context.fillStyle = balanceColor;
+    context.fillRect(
+      PANEL.x + 18,
+      balanceBarY,
+      (PANEL.width - 36) * (balanceValue / 100),
+      8,
+    );
+    const balanceBarX = PANEL.x + 18;
+    const balanceBarWidth = PANEL.width - 36;
+    context.fillStyle = "rgb(16 34 48 / 80%)";
+    context.fillRect(balanceBarX + balanceBarWidth * 0.4, balanceBarY, 2, 8);
+    context.fillRect(balanceBarX + balanceBarWidth * 0.7, balanceBarY, 2, 8);
+    const leanMarkerX = balanceBarX +
+      balanceBarWidth * (0.5 + balanceState.lean / 200);
+    context.fillStyle = "#102230";
+    context.fillRect(leanMarkerX - 2, balanceBarY - 2, 4, 12);
+    context.strokeStyle = "#fff6da";
+    context.lineWidth = 1;
+    context.strokeRect(leanMarkerX - 2, balanceBarY - 2, 4, 12);
     context.restore();
     drawComboEffects(context, player, comboState);
   }
