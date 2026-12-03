@@ -1,6 +1,6 @@
 "use strict";
 
-const { gameState, skatepark, playerRenderer } = window.SkateboardTrick;
+const { gameState, skatepark, playerRenderer, input, updateGame } = window.SkateboardTrick;
 const canvas = document.getElementById("gameCanvas");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -607,12 +607,21 @@ function renderGame() {
   playerRenderer.drawPlayer(context, gameState.player);
 }
 
-function gameLoop() {
+let previousFrameTime = null;
+
+function gameLoop(timestamp) {
+  const deltaTime = previousFrameTime === null
+    ? 0
+    : Math.min(Math.max((timestamp - previousFrameTime) / 1000, 0), 0.05);
+  previousFrameTime = timestamp;
+
+  updateGame(deltaTime);
   renderGame();
   window.requestAnimationFrame(gameLoop);
 }
 
 renderSceneLayers();
 context = screenContext;
+input.initializeInput();
 window.addEventListener("resize", renderGame, { passive: true });
-gameLoop();
+window.requestAnimationFrame(gameLoop);

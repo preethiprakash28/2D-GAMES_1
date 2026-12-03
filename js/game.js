@@ -4,21 +4,46 @@ window.SkateboardTrick = {
   gameState: {
     currentLevel: 1,
     player: {
-      x: 145,
-      y: 590,
+      positionX: 145,
+      positionY: 590,
+      get x() {
+        return this.positionX;
+      },
+      set x(value) {
+        this.positionX = value;
+      },
+      get y() {
+        return this.positionY;
+      },
+      set y(value) {
+        this.positionY = value;
+      },
+      startX: 145,
+      groundY: 590,
       width: 100,
       height: 150,
       speed: 0,
       horizontalSpeed: 0,
       verticalSpeed: 0,
+      maxSpeed: 340,
+      minSpeed: -140,
+      acceleration: 560,
+      deceleration: 980,
+      friction: 320,
+      boostMultiplier: 1.55,
+      boostAccelerationMultiplier: 1.2,
+      direction: 1,
       rotation: 0,
       animationState: "idle",
       grounded: true,
+      jumpPrepared: false,
+      wheelRotation: 0,
+      animationTime: 0,
     },
     score: 0,
     balance: 0,
     currentTrick: null,
-    status: "ready",
+    status: "running",
   },
   skatepark: Object.freeze({
     width: 1280,
@@ -81,4 +106,19 @@ window.SkateboardTrick = {
       Object.freeze({ x: 1002, y: 512, width: 32, height: 23 }),
     ]),
   }),
+};
+
+window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
+  const { gameState, skatepark, input, playerController } = window.SkateboardTrick;
+
+  if (gameState.status !== "running") {
+    return;
+  }
+
+  playerController.updatePlayerMovement(
+    gameState.player,
+    input.getState(),
+    deltaTime,
+    skatepark.bounds,
+  );
 };

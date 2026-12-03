@@ -54,11 +54,14 @@
     context.stroke();
   }
 
-  function drawSkateboardWheels(context) {
+  function drawSkateboardWheels(context, rotation) {
     for (const wheel of WHEEL_POSITIONS) {
+      context.save();
+      context.translate(wheel.x, wheel.y);
+      context.rotate(rotation);
       context.fillStyle = OUTLINE;
       context.beginPath();
-      context.ellipse(wheel.x, wheel.y, 6, 7, 0, 0, Math.PI * 2);
+      context.ellipse(0, 0, 6, 7, 0, 0, Math.PI * 2);
       context.fill();
       context.strokeStyle = "#182636";
       context.lineWidth = 1.5;
@@ -66,17 +69,19 @@
 
       context.fillStyle = "#d9e3da";
       context.beginPath();
-      context.arc(wheel.x, wheel.y, 2.5, 0, Math.PI * 2);
+      context.arc(0, 0, 2.5, 0, Math.PI * 2);
       context.fill();
       context.fillStyle = "#85b8ae";
+      context.fillRect(-0.75, -2.25, 1.5, 4.5);
       context.beginPath();
-      context.arc(wheel.x, wheel.y, 1, 0, Math.PI * 2);
+      context.arc(0, 0, 1, 0, Math.PI * 2);
       context.fill();
+      context.restore();
     }
   }
 
-  function drawSkateboard(context) {
-    drawSkateboardWheels(context);
+  function drawSkateboard(context, player) {
+    drawSkateboardWheels(context, player.wheelRotation);
 
     context.strokeStyle = "#647884";
     context.lineWidth = 3;
@@ -318,20 +323,123 @@
   function drawPlayer(context, player) {
     updatePlayerVisuals(player);
 
+    const ridingBob = player.animationState === "riding"
+      ? Math.sin(player.animationTime * 8) * 1.2
+      : 0;
     context.save();
-    context.translate(player.x, player.y);
+    context.translate(player.positionX, player.positionY + ridingBob);
     context.rotate(player.rotation);
-    context.scale(player.visualScaleX, player.visualScaleY);
+    context.scale(player.visualScaleX * player.direction, player.visualScaleY);
 
     context.fillStyle = "rgb(39 52 54 / 22%)";
     context.beginPath();
     context.ellipse(0, -1, 51, 8, 0, 0, Math.PI * 2);
     context.fill();
 
-    drawSkateboard(context);
+    drawSkateboard(context, player);
     drawPlayerBody(context);
     drawPlayerHead(context);
     context.restore();
+  }
+
+  function moveTowards(value, target, maxDelta) {
+    if (Math.abs(target - value) <= maxDelta) {
+      return target;
+    }
+
+    return value + Math.sign(target - value) * maxDelta;
+  }
+
+  function applyAcceleration(player, deltaTime, boosted) {
+    const speedLimit = player.maxSpeed * (boosted ? player.boostMultiplier : 1);
+    const acceleration = player.acceleration *
+      (boosted ? player.boostAccelerationMultiplier : 1);
+    player.speed = Math.min(speedLimit, player.speed + acceleration * deltaTime);
+  }
+
+  function applyBraking(player, deltaTime) {
+    const targetSpeed = player.speed > 0 ? 0 : player.minSpeed;
+    player.speed = moveTowards(
+      player.speed,
+      targetSpeed,
+      player.deceleration * deltaTime,
+    );
+  }
+
+  function updatePlayerMovement(player, controls, deltaTime, bounds) {
+    if (!Number.isFinite(deltaTime) || deltaTime < 0) {
+      throw new RangeError("Player movement delta time must be a non-negative number.");
+    }
+
+    const accelerating = controls.right && !controls.left;
+    const braking = controls.left;
+    const boosted = accelerating && controls.boost;
+
+    if (accelerating) {
+      const speedLimit = player.maxSpeed * (boosted ? player.boostMultiplier : 1);
+      if (player.speed > speedLimit) {
+        player.speed = moveTowards(
+          player.speed,
+          speedLimit,
+          player.deceleration * deltaTime,
+        );
+      } else {
+        applyAcceleration(player, deltaTime, boosted);
+      }
+    } else if (braking) {
+      applyBraking(player, deltaTime);
+    } else if (player.speed > player.maxSpeed) {
+      player.speed = moveTowards(
+        player.speed,
+        player.maxSpeed,
+        player.deceleration * deltaTime,
+      );
+    } else {
+      player.speed = moveTowards(player.speed, 0, player.friction * deltaTime);
+    }
+
+    player.speed = Math.max(player.minSpeed, Math.min(player.speed, player.maxSpeed * player.boostMultiplier));
+    player.positionX += player.speed * deltaTime;
+    const minimumX = bounds.left + player.width / 2;
+    const maximumX = bounds.right - player.width / 2;
+
+    if (player.positionX < minimumX) {
+      player.positionX = minimumX;
+      player.speed = Math.max(0, player.speed);
+    } else if (player.positionX > maximumX) {
+      player.positionX = maximumX;
+      player.speed = Math.min(0, player.speed);
+    }
+
+    player.horizontalSpeed = player.speed;
+    player.direction = player.speed < -0.5 ? -1 : player.speed > 0.5 ? 1 : player.direction;
+    player.positionY = player.groundY;
+    player.verticalSpeed = 0;
+    player.grounded = true;
+    player.jumpPrepared = controls.jumpPrepared;
+    player.animationState = Math.abs(player.speed) > 1 ? "riding" : "idle";
+    player.animationTime = player.animationState === "riding"
+      ? player.animationTime + deltaTime
+      : 0;
+    player.wheelRotation = (player.wheelRotation + player.speed * deltaTime / 6) % (Math.PI * 2);
+  }
+
+  function resetPlayerPosition(player, bounds) {
+    player.positionX = Math.max(
+      bounds.left + player.width / 2,
+      Math.min(player.startX, bounds.right - player.width / 2),
+    );
+    player.positionY = player.groundY;
+    player.speed = 0;
+    player.horizontalSpeed = 0;
+    player.verticalSpeed = 0;
+    player.direction = 1;
+    player.rotation = 0;
+    player.animationState = "idle";
+    player.grounded = true;
+    player.jumpPrepared = false;
+    player.wheelRotation = 0;
+    player.animationTime = 0;
   }
 
   window.SkateboardTrick.playerAnimationStates = animationStates;
@@ -342,5 +450,11 @@
     drawSkateboard,
     drawSkateboardWheels,
     updatePlayerVisuals,
+  });
+  window.SkateboardTrick.playerController = Object.freeze({
+    applyAcceleration,
+    applyBraking,
+    resetPlayerPosition,
+    updatePlayerMovement,
   });
 })();
