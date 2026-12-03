@@ -9,6 +9,7 @@ const {
   hud,
   menu,
   levels,
+  effects,
   updateGame,
 } = window.SkateboardTrick;
 const canvas = document.getElementById("gameCanvas");
@@ -117,8 +118,10 @@ function drawCloud(x, y, scale) {
 }
 
 function drawClouds() {
-  for (const cloud of CLOUDS) {
-    drawCloud(cloud.x, cloud.y, cloud.scale);
+  for (let index = 0; index < CLOUDS.length; index += 1) {
+    const cloud = CLOUDS[index];
+    const x = (cloud.x + effects.getCloudOffset(index) + 70) % 1420 - 70;
+    drawCloud(x, cloud.y, cloud.scale);
   }
 }
 
@@ -700,7 +703,6 @@ function drawDecorations() {
 function renderSceneLayers() {
   const level = levels.getLevelDefinition(gameState.currentLevel);
   drawSky();
-  drawClouds();
   drawCityBackground();
   drawDistantStructures();
   drawTrees();
@@ -723,6 +725,7 @@ function renderGame() {
   context = screenContext;
   clearCanvas();
   context.drawImage(sceneCanvas, 0, 0);
+  drawClouds();
   if (
     menu.state.currentScreen === "GAMEPLAY" ||
     menu.state.currentScreen === "PAUSED" ||
@@ -733,9 +736,11 @@ function renderGame() {
     tricks.drawTrick(context, playerRenderer, gameState.player);
     hud.drawHUD(context, gameState.player);
   }
+  effects.draw(context);
   if (menu.state.currentScreen !== "GAMEPLAY") {
     menu.drawMenu(context, playerRenderer, gameState.player);
   }
+  effects.drawScreenEffects(context, menu.state.currentScreen);
 }
 
 let previousFrameTime = null;
@@ -748,6 +753,21 @@ function gameLoop(timestamp) {
 
   updateGame(deltaTime);
   menu.updateMenu(deltaTime);
+  if (menu.state.currentScreen === "FINAL_VICTORY") {
+    playerRenderer.updatePlayerAnimation(
+      gameState.player,
+      input.getState(),
+      deltaTime,
+      tricks.state,
+      menu.state.currentScreen,
+    );
+  }
+  effects.update(
+    deltaTime,
+    menu.state.currentScreen,
+    gameState.player,
+    tricks.state,
+  );
   renderGame();
   window.requestAnimationFrame(gameLoop);
 }

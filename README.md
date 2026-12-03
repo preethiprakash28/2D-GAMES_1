@@ -56,3 +56,10 @@ API. No external audio files are included; `assets/audio/music` and
 `assets/audio/effects` are reserved for original or properly licensed assets.
 Sound and music volumes, enable switches, and mute preference are saved
 separately from game progression.
+
+Player poses transition smoothly between riding, accelerating, braking, jump
+preparation, takeoff, tricks, landing, falling, and victory. Trick-specific
+board movement, landing particles, score feedback, animated clouds, and Level 5
+confetti are rendered by the visual-only effects system. Choose **Settings →
+Visual Effects** to cycle between full, reduced, and off; the preference is
+saved separately from game progress.

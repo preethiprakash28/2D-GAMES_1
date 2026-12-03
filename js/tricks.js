@@ -1,7 +1,7 @@
 "use strict";
 
 (function registerTrickSystem() {
-  const { gameState, scoring, collision, levels, audio } = window.SkateboardTrick;
+  const { gameState, scoring, collision, levels, audio, effects } = window.SkateboardTrick;
   const TRICK_CONFIG = Object.freeze({
     ollie: Object.freeze({ name: "Ollie", duration: 0.18, baseScore: 100 }),
     kickflip: Object.freeze({ name: "Kickflip", duration: 0.2, baseScore: 200 }),
@@ -65,7 +65,7 @@
     visualTransform.type = trickState.trickType;
     visualTransform.progress = progress;
     visualTransform.playerLift = trickState.trickType === "ollie"
-      ? -Math.sin(progress * Math.PI) * 22
+      ? -Math.sin(progress * Math.PI) * 10
       : 0;
     visualTransform.boardScaleX = trickState.trickType === "shove-it" || isVarialFlip
       ? Math.cos(angle)
@@ -78,9 +78,11 @@
     visualTransform.boardRotation = trickState.trickType === "shove-it" || isVarialFlip
       ? Math.sin(angle) * 0.12
       : Math.sin(angle) * 0.035;
-    visualTransform.boardOffsetY = trickState.trickType === "kickflip" ||
-      trickState.trickType === "heelflip" ||
-      isVarialFlip
+    visualTransform.boardOffsetY = trickState.trickType === "ollie"
+      ? -Math.sin(progress * Math.PI) * 18
+      : trickState.trickType === "kickflip" ||
+        trickState.trickType === "heelflip" ||
+        isVarialFlip
       ? Math.sin(angle) * 4
       : 0;
     visualTransform.boardUnderside = isVarialFlip
@@ -124,6 +126,11 @@
     comboState.message = "";
     gameState.currentTrick = config.name;
     updateVisualTransform();
+    effects.trickStarted(
+      trickType,
+      gameState.player.positionX,
+      gameState.player.positionY,
+    );
     window.SkateboardTrick.balance.applyTrick(trickType, comboState.comboCount);
     if (gameState.player.fallen) {
       return false;
@@ -159,6 +166,14 @@
     comboState.outcome = "IN AIR";
     comboState.textAnimationElapsed = 0;
     comboState.textAnimationActive = true;
+    effects.trickCompleted(
+      config.name,
+      config.baseScore * comboState.multiplier,
+      comboState.comboCount + 1,
+      Math.min(comboState.comboCount + 1, 4),
+      gameState.player.positionX,
+      gameState.player.positionY,
+    );
     levels.recordCompletedTrick(config.name);
     if (comboState.multiplier > previousMultiplier) {
       audio.playEffect("combo-multiplier");
@@ -171,6 +186,7 @@
     }
 
     audio.playEffect("combo-failed");
+    effects.comboFailed(gameState.player.positionX, gameState.player.positionY);
     scoring.discardPendingScore();
     if (trickState.active) {
       trickState.active = false;
@@ -316,6 +332,22 @@
       unfinishedTrick,
       crashed,
     });
+    effects.landed({
+      x: player.positionX,
+      y: player.positionY,
+      perfect: result.perfect,
+      failed: crashed || !safeLanding || (comboAttempted && !comboSuccessful),
+    });
+    if (result.perfect) {
+      player.perfectLandingTime = 0.55;
+      player.animationState = "perfect-landing";
+    }
+    if (comboSuccessful && landingRecorded) {
+      effects.comboLanded(
+        player.positionX,
+        player.positionY,
+      );
+    }
     if (comboSuccessful && landingRecorded) {
       audio.playEffect("combo-landed");
     }
@@ -384,6 +416,10 @@
     return trickState.active;
   }
 
+  function getVisualTransform() {
+    return Object.freeze({ ...visualTransform });
+  }
+
   function resetTrick() {
     scoring.discardPendingScore();
     trickState.trickName = null;
@@ -417,6 +453,7 @@
     failCombo,
     failTrick,
     handleLanding,
+    getVisualTransform,
     resetTrick,
     startTrick,
     updateTrick,

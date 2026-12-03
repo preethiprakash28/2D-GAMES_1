@@ -67,6 +67,17 @@ window.SkateboardTrick = {
       jumpPrepared: false,
       wheelRotation: 0,
       animationTime: 0,
+      perfectLandingTime: 0,
+      visualPose: {
+        state: "idle",
+        crouch: 0,
+        lean: 0,
+        bob: 0,
+        boardTilt: 0,
+        boardLift: 0,
+        armSwing: 0,
+        airborne: 0,
+      },
     },
     score: 0,
     balance: 100,
@@ -146,6 +157,7 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
     gameState,
     skatepark,
     input,
+    playerRenderer,
     playerController,
     physics,
     tricks,
@@ -180,6 +192,13 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
   balance.updateBalance(deltaTime);
   scoring.updateScoring(deltaTime);
   hud.updateHUD(deltaTime);
+  playerRenderer.updatePlayerAnimation(
+    gameState.player,
+    controls,
+    deltaTime,
+    tricks.state,
+    menu.state.currentScreen,
+  );
   audio.updateRolling(
     gameState.player.speed,
     gameState.player.grounded,

@@ -11,6 +11,7 @@
     tricks,
     input,
     audio,
+    effects,
   } = window.SkateboardTrick;
   const SCREEN_STATUS = Object.freeze({
     MAIN_MENU: "main_menu",
@@ -493,7 +494,7 @@
       return;
     }
 
-    drawHeading(context, "SETTINGS", "Tune sound effects, music, and volume.");
+    drawHeading(context, "SETTINGS", "Tune audio and visual effects.");
     drawPanel(context, 310, 135, 660, 510, "#f4c95d");
     const settings = audio.getSettings();
 
@@ -591,12 +592,24 @@
       action: () => audio.setMuted(!settings.muted),
     });
 
+    context.textAlign = "left";
+    context.fillText("VISUAL EFFECTS", 365, 510);
+    addButton(context, {
+      id: "visual-effects-quality",
+      x: 735,
+      y: 485,
+      width: 170,
+      height: 48,
+      label: effects.getQuality(),
+      secondary: effects.getQuality() !== "FULL",
+      action: () => effects.cycleQuality(),
+    });
     addButton(context, {
       id: "reset-progress",
       x: 420,
-      y: 510,
+      y: 540,
       width: 440,
-      height: 46,
+      height: 40,
       label: "RESET PROGRESS",
       secondary: true,
       action: () => {
@@ -608,9 +621,9 @@
     addButton(context, {
       id: "back-settings",
       x: 525,
-      y: 570,
+      y: 590,
       width: 230,
-      height: 52,
+      height: 42,
       label: menuState.settingsReturnScreen === "PAUSED"
         ? "BACK TO PAUSE"
         : "BACK TO MENU",
@@ -848,7 +861,12 @@
     context.textBaseline = "middle";
     context.font = "950 36px system-ui, sans-serif";
     context.fillStyle = "#fff1b1";
-    context.fillText("ULTIMATE TRICK MASTER!", 640, 118, 650);
+    const titlePulse = 1 + Math.sin(menuState.elapsedTime * 4) * 0.025;
+    context.save();
+    context.translate(640, 118);
+    context.scale(titlePulse, titlePulse);
+    context.fillText("ULTIMATE TRICK MASTER!", 0, 0, 650);
+    context.restore();
     context.font = "700 17px system-ui, sans-serif";
     context.fillStyle = "#eff8e5";
     context.fillText("Congratulations — you conquered every skatepark!", 640, 158, 640);
@@ -992,6 +1010,9 @@
     setGameStatus(screen);
     input.clearInput();
     gameState.player.jumpPrepared = false;
+    if (screen !== previousScreen) {
+      effects.onScreenChange(screen);
+    }
     if (screen !== "GAMEPLAY") {
       audio.updateRolling(0, false, false);
     }
@@ -1041,6 +1062,7 @@
     gameState.player.startX = startPosition.x;
     gameState.player.groundY = startPosition.y;
     tricks.resetTrick();
+    effects.clear();
     playerController.resetPlayerPosition(gameState.player, window.SkateboardTrick.skatepark.bounds);
     balance.resetBalance();
     scoring.startLevel(levelId);
@@ -1267,6 +1289,7 @@
               ? `${completedLevel.name} complete.`
               : `NEW LEVEL UNLOCKED: LEVEL ${nextLevel.id} — ${nextLevel.name}`;
             if (!wasCompleted && !nextLevelWasUnlocked) {
+              effects.levelUnlocked();
               audio.playEffect("level-unlock");
             }
             audio.setScene("menu");
