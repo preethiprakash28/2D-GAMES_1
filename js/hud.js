@@ -260,10 +260,7 @@
   }
 
   function drawLevelObjectives(context, scale) {
-    if (gameState.currentLevel !== 1) {
-      return;
-    }
-    const attempt = levels.getLevelAttempt();
+    const attempt = levels.getLevelAttempt(gameState.currentLevel);
     if (attempt.status === "INACTIVE") {
       return;
     }
@@ -278,7 +275,7 @@
     context.fillStyle = COLORS.gold;
     setFont(context, 11, 900, scale);
     context.fillText(
-      `BEGINNER OBJECTIVES  ${completeCount}/${attempt.objectives.length}`,
+      `LEVEL ${String(gameState.currentLevel).padStart(2, "0")} OBJECTIVES  ${completeCount}/${attempt.objectives.length}`,
       panel.x + 16,
       panel.y + 16,
     );

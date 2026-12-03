@@ -587,7 +587,8 @@
   }
 
   function drawLevelOutcome(context, completed) {
-    const attempt = levels.getLevelAttempt();
+    const level = levels.getLevelDefinition(gameState.currentLevel);
+    const attempt = levels.getLevelAttempt(level.id);
     const score = scoring.getScoreSummary();
     context.fillStyle = "rgb(9 26 37 / 76%)";
     context.fillRect(0, 0, 1280, 720);
@@ -599,7 +600,7 @@
     context.font = "900 38px system-ui, sans-serif";
     context.fillStyle = completed ? "#fff1b1" : "#ffc2b2";
     context.fillText(
-      completed ? "LEVEL COMPLETED!" : "LEVEL FAILED",
+      completed ? `LEVEL ${level.id} COMPLETED!` : `LEVEL ${level.id} FAILED`,
       640,
       165,
     );
@@ -607,8 +608,8 @@
     context.fillStyle = "#eff8e5";
     context.fillText(
       completed
-        ? "Beginner Skatepark complete. Level 2 is now unlocked."
-        : "Too many falls. Retry Beginner Skatepark with a fresh attempt.",
+        ? `${level.name} complete. Level ${level.id + 1} is now unlocked.`
+        : `Too many falls. Retry ${level.name} with a fresh attempt.`,
       640,
       205,
       550,
@@ -616,7 +617,7 @@
     context.font = "800 16px system-ui, sans-serif";
     context.fillStyle = "#fff1b1";
     context.fillText(
-      `FINAL SCORE  ${score.currentScore}     BEST  ${levels.getBestScore(1)}`,
+      `FINAL SCORE  ${score.currentScore}     BEST  ${levels.getBestScore(level.id)}`,
       640,
       250,
     );
@@ -659,7 +660,7 @@
         width: 200,
         height: 54,
         label: "RETRY",
-        action: () => startGame(1),
+        action: () => startGame(gameState.currentLevel),
       });
       addButton(context, {
         id: "level-failed-level-select",
@@ -925,10 +926,8 @@
       hoverProgress.set(button.id, progress + (target - progress) * (1 - Math.exp(-14 * deltaTime)));
     }
 
-    if (
-      menuState.currentScreen === "GAMEPLAY" &&
-      gameState.currentLevel === 1
-    ) {
+    const attempt = levels.getLevelAttempt(gameState.currentLevel);
+    if (menuState.currentScreen === "GAMEPLAY" && attempt.active) {
       const score = scoring.getScoreSummary();
       const attemptStatus = levels.updateLevelAttempt({
         player: gameState.player,
@@ -938,7 +937,7 @@
       });
       if (attemptStatus === "FAILED") {
         changeMenuScreen("LEVEL_FAILED");
-      } else if (levels.completeLevel(1, score.currentScore)) {
+      } else if (levels.completeLevel(gameState.currentLevel, score.currentScore)) {
         changeMenuScreen("LEVEL_COMPLETED");
       }
     }

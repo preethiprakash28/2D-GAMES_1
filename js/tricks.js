@@ -218,6 +218,8 @@
   function handleLanding(surface, balanceAtLanding) {
     const player = gameState.player;
     const balance = window.SkateboardTrick.balance;
+    const completedTrickCount = comboState.comboCount;
+    const completedTricks = [...comboState.tricksPerformed];
     const unfinishedTrick = trickState.active;
     const safeLanding = collision.isSafeLandingSurface(
       surface,
@@ -265,6 +267,8 @@
       balance: balanceAtLanding ?? balance.state.value,
       unfinishedTrick,
       crashed,
+      trickCount: completedTrickCount,
+      tricksPerformed: completedTricks,
     });
     return result.awardedPoints > 0;
   }
