@@ -22,9 +22,10 @@ Open `index.html` in a modern web browser.
 - Right Arrow: accelerate forward
 - Left Arrow: brake, then roll backward
 - Shift + Right Arrow: accelerate with a temporary speed boost
-- Space: prepare to jump (jumping is not implemented yet)
+- Space: jump while grounded
 - R: reset the player
 - P: pause or resume
 
-Movement is limited to the ground during this phase. Jumping, tricks, scoring,
-and levels have not been implemented yet.
+Movement, jumping, gravity, and landing on the ground or configured horizontal
+platforms are implemented. Tricks, scoring, and levels have not been implemented
+yet.

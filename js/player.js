@@ -138,12 +138,18 @@
     context.stroke();
   }
 
-  function drawPlayerBody(context) {
+  function drawPlayerBody(context, player) {
     drawLimb(context, -9, -66, -17, -43, -22, -29, TROUSERS, 17, 12);
     drawLimb(context, 8, -66, 19, -43, 16, -29, TROUSERS, 17, 12);
 
-    drawLimb(context, -11, -101, -26, -84, -34, -92, SKIN, 13, 8);
-    drawLimb(context, 11, -101, 28, -112, 39, -103, SKIN, 13, 8);
+    const airborne = player.animationState === "jumping" || player.animationState === "falling";
+    if (airborne) {
+      drawLimb(context, -11, -101, -29, -85, -42, -77, SKIN, 13, 8);
+      drawLimb(context, 11, -101, 29, -86, 43, -78, SKIN, 13, 8);
+    } else {
+      drawLimb(context, -11, -101, -26, -84, -34, -92, SKIN, 13, 8);
+      drawLimb(context, 11, -101, 28, -112, 39, -103, SKIN, 13, 8);
+    }
 
     context.fillStyle = "#23a59b";
     context.beginPath();
@@ -326,10 +332,13 @@
     const ridingBob = player.animationState === "riding"
       ? Math.sin(player.animationTime * 8) * 1.2
       : 0;
+    const crouching = player.jumpPrepared || player.animationState === "landing";
+    const verticalScale = crouching ? (player.animationState === "landing" ? 0.9 : 0.94) : 1;
+    const airborneTilt = player.animationState === "jumping" ? -0.035 : 0;
     context.save();
-    context.translate(player.positionX, player.positionY + ridingBob);
+    context.translate(player.positionX, player.positionY + ridingBob + (crouching ? 2 : 0));
     context.rotate(player.rotation);
-    context.scale(player.visualScaleX * player.direction, player.visualScaleY);
+    context.scale(player.visualScaleX * player.direction, player.visualScaleY * verticalScale);
 
     context.fillStyle = "rgb(39 52 54 / 22%)";
     context.beginPath();
@@ -337,8 +346,13 @@
     context.fill();
 
     drawSkateboard(context, player);
-    drawPlayerBody(context);
+    context.save();
+    context.translate(0, -65);
+    context.rotate(airborneTilt);
+    context.translate(0, 65);
+    drawPlayerBody(context, player);
     drawPlayerHead(context);
+    context.restore();
     context.restore();
   }
 
@@ -371,31 +385,33 @@
       throw new RangeError("Player movement delta time must be a non-negative number.");
     }
 
-    const accelerating = controls.right && !controls.left;
-    const braking = controls.left;
-    const boosted = accelerating && controls.boost;
+    if (player.grounded) {
+      const accelerating = controls.right && !controls.left;
+      const braking = controls.left;
+      const boosted = accelerating && controls.boost;
 
-    if (accelerating) {
-      const speedLimit = player.maxSpeed * (boosted ? player.boostMultiplier : 1);
-      if (player.speed > speedLimit) {
+      if (accelerating) {
+        const speedLimit = player.maxSpeed * (boosted ? player.boostMultiplier : 1);
+        if (player.speed > speedLimit) {
+          player.speed = moveTowards(
+            player.speed,
+            speedLimit,
+            player.deceleration * deltaTime,
+          );
+        } else {
+          applyAcceleration(player, deltaTime, boosted);
+        }
+      } else if (braking) {
+        applyBraking(player, deltaTime);
+      } else if (player.speed > player.maxSpeed) {
         player.speed = moveTowards(
           player.speed,
-          speedLimit,
+          player.maxSpeed,
           player.deceleration * deltaTime,
         );
       } else {
-        applyAcceleration(player, deltaTime, boosted);
+        player.speed = moveTowards(player.speed, 0, player.friction * deltaTime);
       }
-    } else if (braking) {
-      applyBraking(player, deltaTime);
-    } else if (player.speed > player.maxSpeed) {
-      player.speed = moveTowards(
-        player.speed,
-        player.maxSpeed,
-        player.deceleration * deltaTime,
-      );
-    } else {
-      player.speed = moveTowards(player.speed, 0, player.friction * deltaTime);
     }
 
     player.speed = Math.max(player.minSpeed, Math.min(player.speed, player.maxSpeed * player.boostMultiplier));
@@ -413,14 +429,22 @@
 
     player.horizontalSpeed = player.speed;
     player.direction = player.speed < -0.5 ? -1 : player.speed > 0.5 ? 1 : player.direction;
-    player.positionY = player.groundY;
-    player.verticalSpeed = 0;
-    player.grounded = true;
-    player.jumpPrepared = controls.jumpPrepared;
-    player.animationState = Math.abs(player.speed) > 1 ? "riding" : "idle";
-    player.animationTime = player.animationState === "riding"
-      ? player.animationTime + deltaTime
-      : 0;
+    player.jumpPrepared = controls.jumpPrepared && player.grounded;
+
+    if (player.grounded) {
+      if (player.landingTime > 0) {
+        player.landingTime = Math.max(0, player.landingTime - deltaTime);
+        player.animationState = player.landingTime > 0
+          ? "landing"
+          : Math.abs(player.speed) > 1 ? "riding" : "idle";
+      } else {
+        player.animationState = Math.abs(player.speed) > 1 ? "riding" : "idle";
+      }
+      player.animationTime = player.animationState === "riding"
+        ? player.animationTime + deltaTime
+        : 0;
+    }
+
     player.wheelRotation = (player.wheelRotation + player.speed * deltaTime / 6) % (Math.PI * 2);
   }
 
@@ -432,11 +456,15 @@
     player.positionY = player.groundY;
     player.speed = 0;
     player.horizontalSpeed = 0;
-    player.verticalSpeed = 0;
+    player.verticalVelocity = 0;
     player.direction = 1;
     player.rotation = 0;
     player.animationState = "idle";
     player.grounded = true;
+    player.supportSurfaceId = "ground";
+    player.airTime = 0;
+    player.lastAirTime = 0;
+    player.landingTime = 0;
     player.jumpPrepared = false;
     player.wheelRotation = 0;
     player.animationTime = 0;

@@ -24,18 +24,38 @@ window.SkateboardTrick = {
       height: 150,
       speed: 0,
       horizontalSpeed: 0,
-      verticalSpeed: 0,
+      verticalVelocity: 0,
+      get verticalSpeed() {
+        return this.verticalVelocity;
+      },
+      set verticalSpeed(value) {
+        this.verticalVelocity = value;
+      },
       maxSpeed: 340,
       minSpeed: -140,
       acceleration: 560,
       deceleration: 980,
       friction: 320,
+      airControlAcceleration: 180,
       boostMultiplier: 1.55,
       boostAccelerationMultiplier: 1.2,
       direction: 1,
       rotation: 0,
       animationState: "idle",
       grounded: true,
+      get isGrounded() {
+        return this.grounded;
+      },
+      set isGrounded(value) {
+        this.grounded = value;
+      },
+      gravity: 1750,
+      jumpStrength: 700,
+      fallSpeed: 1000,
+      airTime: 0,
+      lastAirTime: 0,
+      landingTime: 0,
+      supportSurfaceId: "ground",
       jumpPrepared: false,
       wheelRotation: 0,
       animationTime: 0,
@@ -50,6 +70,11 @@ window.SkateboardTrick = {
     height: 720,
     ground: Object.freeze({ x: 0, y: 590, width: 1280, height: 130 }),
     bounds: Object.freeze({ left: 0, right: 1280 }),
+    collisionSurfaces: Object.freeze([
+      Object.freeze({ id: "ground", type: "ground", x: 0, y: 590, width: 1280 }),
+      Object.freeze({ id: "main-platform", type: "platform", x: 450, y: 510, width: 350 }),
+      Object.freeze({ id: "right-platform", type: "platform", x: 990, y: 535, width: 170 }),
+    ]),
     platforms: Object.freeze([
       Object.freeze({ x: 450, y: 510, width: 350, height: 28 }),
       Object.freeze({ x: 990, y: 535, width: 170, height: 24 }),
@@ -109,16 +134,18 @@ window.SkateboardTrick = {
 };
 
 window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
-  const { gameState, skatepark, input, playerController } = window.SkateboardTrick;
+  const { gameState, skatepark, input, playerController, physics } = window.SkateboardTrick;
 
   if (gameState.status !== "running") {
     return;
   }
 
+  const controls = input.getState();
   playerController.updatePlayerMovement(
     gameState.player,
-    input.getState(),
+    controls,
     deltaTime,
     skatepark.bounds,
   );
+  physics.updatePhysics(deltaTime);
 };

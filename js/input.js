@@ -17,6 +17,7 @@
     right: false,
     boost: false,
     jumpPrepared: false,
+    jumpPressed: false,
   };
   let initialized = false;
 
@@ -30,6 +31,7 @@
   function clearInput() {
     pressedKeys.clear();
     updateControlState();
+    controls.jumpPressed = false;
   }
 
   function handleKeyDown(event) {
@@ -45,10 +47,8 @@
 
     if (event.code === "KeyP") {
       gameState.status = gameState.status === "paused" ? "running" : "paused";
-      if (gameState.status === "paused") {
-        clearInput();
-        gameState.player.jumpPrepared = false;
-      }
+      clearInput();
+      gameState.player.jumpPrepared = false;
       return;
     }
 
@@ -58,7 +58,11 @@
       return;
     }
 
+    const wasPressed = pressedKeys.has(event.code);
     pressedKeys.add(event.code);
+    if (event.code === "Space" && !wasPressed && gameState.status === "running") {
+      controls.jumpPressed = true;
+    }
     updateControlState();
   }
 
@@ -83,8 +87,15 @@
     initialized = true;
   }
 
+  function consumeJumpPress() {
+    const jumpPressed = controls.jumpPressed;
+    controls.jumpPressed = false;
+    return jumpPressed;
+  }
+
   window.SkateboardTrick.input = Object.freeze({
     clearInput,
+    consumeJumpPress,
     getState: () => controls,
     handleKeyDown,
     handleKeyUp,
