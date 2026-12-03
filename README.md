@@ -44,3 +44,9 @@ is the final challenge; completing it marks the game complete. To erase saved
 progress, use **Settings → Reset Progress** and confirm the warning. Safe,
 stable landings gate combo scoring and level objectives; dangerous obstacles
 reuse the existing fall and combo-failure system.
+
+Audio uses original procedural music and sound effects through the Web Audio
+API. No external audio files are included; `assets/audio/music` and
+`assets/audio/effects` are reserved for original or properly licensed assets.
+Sound and music volumes, enable switches, and mute preference are saved
+separately from game progression.

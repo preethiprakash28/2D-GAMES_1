@@ -1,7 +1,7 @@
 "use strict";
 
 (function registerBalanceSystem() {
-  const { gameState, input, levels } = window.SkateboardTrick;
+  const { gameState, input, levels, audio } = window.SkateboardTrick;
   const BALANCE_LIMIT = 100;
   const RECOVERY_VALUE = 55;
   const FALL_DURATION = 0.9;
@@ -86,6 +86,7 @@
       throw new TypeError("Fall message must be a non-empty string.");
     }
 
+    audio.playEffect("fall");
     balanceState.falling = true;
     balanceState.fallElapsed = 0;
     balanceState.fallStartY = player.positionY;

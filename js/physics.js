@@ -1,7 +1,7 @@
 "use strict";
 
 (function registerPhysics() {
-  const { gameState, input, levels, collision, scoring } = window.SkateboardTrick;
+  const { gameState, input, levels, collision, scoring, audio } = window.SkateboardTrick;
 
   function resetVerticalVelocity() {
     gameState.player.verticalVelocity = 0;
@@ -26,6 +26,7 @@
     player.landingTime = 0;
     player.jumpPrepared = false;
     player.animationState = "jumping";
+    audio.playEffect("jump");
     return true;
   }
 
@@ -106,6 +107,7 @@
     player.jumpPrepared = false;
     player.animationState = "landing";
     resetVerticalVelocity();
+    audio.playEffect("landing");
 
     if (comboWasActive) {
       balance.applyLandingPenalty(comboCount);

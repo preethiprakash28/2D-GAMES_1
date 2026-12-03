@@ -10,6 +10,7 @@
     collision,
     tricks,
     input,
+    audio,
   } = window.SkateboardTrick;
   const SCREEN_STATUS = Object.freeze({
     MAIN_MENU: "main_menu",
@@ -30,11 +31,6 @@
     pressedButtonTime: 0,
     notice: "",
     resetConfirmationOpen: false,
-    settings: {
-      soundEnabled: true,
-      musicEnabled: true,
-      volume: 70,
-    },
   };
   const publicState = Object.freeze({
     get currentScreen() {
@@ -56,7 +52,7 @@
       return levels.isGameCompleted();
     },
     get settings() {
-      return menuState.settings;
+      return audio.getSettings();
     },
   });
   const hoverProgress = new Map();
@@ -67,8 +63,6 @@
   if (levels.count !== 5 || levels.definitions.length !== 5) {
     throw new Error("The main menu requires exactly five configured levels.");
   }
-
-  window.SkateboardTrick.audioSettings = menuState.settings;
 
   function roundedRect(context, x, y, width, height, radius) {
     const corner = Math.min(radius, width / 2, height / 2);
@@ -422,6 +416,7 @@
             menuState.notice = `Complete Level ${level.id - 1} (${prerequisite.name}) to unlock ${level.name}.`;
             return;
           }
+          audio.playEffect("menu-select");
           levels.setSelectedLevel(level.id);
           menuState.notice = "";
         },
@@ -494,74 +489,108 @@
       return;
     }
 
-    drawHeading(context, "SETTINGS", "Adjust your audio preferences.");
-    drawPanel(context, 365, 170, 550, 420, "#f4c95d");
-    const settings = menuState.settings;
+    drawHeading(context, "SETTINGS", "Tune sound effects, music, and volume.");
+    drawPanel(context, 310, 135, 660, 510, "#f4c95d");
+    const settings = audio.getSettings();
 
     context.textBaseline = "middle";
     context.textAlign = "left";
-    context.font = "800 19px system-ui, sans-serif";
+    context.font = "800 17px system-ui, sans-serif";
     context.fillStyle = "#fff3cf";
-    context.fillText("SOUND EFFECTS", 420, 248);
+    context.fillText("SOUND EFFECTS", 365, 213);
     addButton(context, {
       id: "toggle-sound",
-      x: 690,
-      y: 218,
-      width: 160,
-      height: 58,
+      x: 735,
+      y: 188,
+      width: 170,
+      height: 50,
       label: settings.soundEnabled ? "ON" : "OFF",
       secondary: !settings.soundEnabled,
-      action: () => {
-        settings.soundEnabled = !settings.soundEnabled;
-      },
+      action: () => audio.setSoundEnabled(!settings.soundEnabled),
     });
 
-    context.fillText("MUSIC", 420, 340);
+    context.fillText("BACKGROUND MUSIC", 365, 278);
     addButton(context, {
       id: "toggle-music",
-      x: 690,
-      y: 310,
-      width: 160,
-      height: 58,
+      x: 735,
+      y: 253,
+      width: 170,
+      height: 50,
       label: settings.musicEnabled ? "ON" : "OFF",
       secondary: !settings.musicEnabled,
-      action: () => {
-        settings.musicEnabled = !settings.musicEnabled;
-      },
+      action: () => audio.setMusicEnabled(!settings.musicEnabled),
     });
 
-    context.fillText("VOLUME", 420, 432);
+    context.fillText("SOUND EFFECTS VOLUME", 365, 343);
     addButton(context, {
-      id: "volume-down",
-      x: 630,
-      y: 402,
-      width: 58,
-      height: 58,
+      id: "sound-volume-down",
+      x: 620,
+      y: 319,
+      width: 52,
+      height: 48,
       label: "-",
-      action: () => {
-        settings.volume = Math.max(0, settings.volume - 10);
-      },
+      action: () => audio.setSoundVolume(Math.max(0, settings.soundVolume - 10)),
     });
     context.textAlign = "center";
-    context.font = "850 20px system-ui, sans-serif";
+    context.font = "850 18px system-ui, sans-serif";
     context.fillStyle = "#fff3cf";
-    context.fillText(`${settings.volume}%`, 745, 432);
+    context.fillText(`${settings.soundVolume}%`, 728, 343);
     addButton(context, {
-      id: "volume-up",
-      x: 802,
-      y: 402,
-      width: 58,
-      height: 58,
+      id: "sound-volume-up",
+      x: 784,
+      y: 319,
+      width: 52,
+      height: 48,
       label: "+",
-      action: () => {
-        settings.volume = Math.min(100, settings.volume + 10);
-      },
+      action: () => audio.setSoundVolume(Math.min(100, settings.soundVolume + 10)),
+    });
+
+    context.textAlign = "left";
+    context.font = "800 17px system-ui, sans-serif";
+    context.fillStyle = "#fff3cf";
+    context.fillText("MUSIC VOLUME", 365, 408);
+    addButton(context, {
+      id: "music-volume-down",
+      x: 620,
+      y: 384,
+      width: 52,
+      height: 48,
+      label: "-",
+      action: () => audio.setMusicVolume(Math.max(0, settings.musicVolume - 10)),
+    });
+    context.textAlign = "center";
+    context.font = "850 18px system-ui, sans-serif";
+    context.fillStyle = "#fff3cf";
+    context.fillText(`${settings.musicVolume}%`, 728, 408);
+    addButton(context, {
+      id: "music-volume-up",
+      x: 784,
+      y: 384,
+      width: 52,
+      height: 48,
+      label: "+",
+      action: () => audio.setMusicVolume(Math.min(100, settings.musicVolume + 10)),
+    });
+
+    context.textAlign = "left";
+    context.font = "800 17px system-ui, sans-serif";
+    context.fillStyle = "#fff3cf";
+    context.fillText("MUTE ALL AUDIO", 365, 468);
+    addButton(context, {
+      id: "toggle-mute",
+      x: 735,
+      y: 443,
+      width: 170,
+      height: 50,
+      label: settings.muted ? "UNMUTE" : "MUTE",
+      secondary: settings.muted,
+      action: () => audio.setMuted(!settings.muted),
     });
 
     addButton(context, {
       id: "reset-progress",
       x: 420,
-      y: 475,
+      y: 510,
       width: 440,
       height: 46,
       label: "RESET PROGRESS",
@@ -575,9 +604,9 @@
     addButton(context, {
       id: "back-settings",
       x: 525,
-      y: 530,
+      y: 570,
       width: 230,
-      height: 56,
+      height: 52,
       label: "BACK TO MENU",
       action: () => changeMenuScreen("MAIN_MENU"),
     });
@@ -878,6 +907,20 @@
     setGameStatus(screen);
     input.clearInput();
     gameState.player.jumpPrepared = false;
+    if (screen === "GAMEPLAY") {
+      audio.setScene("gameplay");
+    } else if (screen === "PAUSED") {
+      audio.pauseMusic();
+    } else if (screen === "LEVEL_FAILED") {
+      audio.setScene("menu");
+    } else if (
+      screen === "MAIN_MENU" ||
+      screen === "LEVEL_SELECT" ||
+      screen === "HOW_TO_PLAY" ||
+      screen === "SETTINGS"
+    ) {
+      audio.setScene("menu");
+    }
   }
 
   function startGame(levelId = levels.getProgress().selectedLevel) {
@@ -910,6 +953,7 @@
 
   function handleButtonAction(button) {
     if (button && typeof button.action === "function") {
+      audio.playEffect("button-click");
       menuState.hoveredButtonId = button.id;
       menuState.focusedButtonId = button.id;
       menuState.pressedButtonTime = 0.12;
@@ -950,6 +994,7 @@
       return;
     }
     event.preventDefault();
+    audio.unlock();
     const point = getCanvasPosition(event);
     handleButtonAction(findButtonAt(point.x, point.y));
   }
@@ -989,6 +1034,7 @@
       const levelId = Number(event.code.slice(-1));
       const level = levels.getLevelDefinition(levelId);
       if (levels.isLevelUnlocked(levelId)) {
+        audio.playEffect("menu-select");
         levels.setSelectedLevel(levelId);
         menuState.notice = "";
       } else {
@@ -1012,6 +1058,7 @@
         Math.min(levels.count, selectedLevel + direction),
       );
       if (levels.isLevelUnlocked(requestedLevel)) {
+        audio.playEffect("menu-select");
         levels.setSelectedLevel(requestedLevel);
         menuState.notice = "";
       } else {
@@ -1032,6 +1079,7 @@
     }
     if (event.code === "Enter" || event.code === "Space") {
       if (menuState.currentScreen === "LEVEL_SELECT") {
+        audio.playEffect("menu-select");
         startGame(levels.getProgress().selectedLevel);
       } else {
         const button = buttons.find((item) =>
@@ -1069,6 +1117,7 @@
     canvas.style.touchAction = "manipulation";
     menuState.currentScreen = "MAIN_MENU";
     setGameStatus(menuState.currentScreen);
+    audio.setScene("menu");
     initialized = true;
   }
 
@@ -1095,8 +1144,21 @@
       });
       if (attemptStatus === "FAILED") {
         changeMenuScreen("LEVEL_FAILED");
-      } else if (levels.completeLevel(gameState.currentLevel, score.currentScore)) {
-        changeMenuScreen("LEVEL_COMPLETED");
+      } else {
+        const wasCompleted = levels.isLevelCompleted(gameState.currentLevel);
+        if (levels.completeLevel(gameState.currentLevel, score.currentScore)) {
+          audio.playEffect("level-complete");
+          if (gameState.currentLevel === levels.count) {
+            audio.setScene("victory");
+            audio.playEffect("final-victory");
+          } else {
+            if (!wasCompleted) {
+              audio.playEffect("level-unlock");
+            }
+            audio.setScene("menu");
+          }
+          changeMenuScreen("LEVEL_COMPLETED");
+        }
       }
     }
   }

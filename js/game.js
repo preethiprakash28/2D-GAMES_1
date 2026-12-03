@@ -154,6 +154,7 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
     scoring,
     hud,
     menu,
+    audio,
   } = window.SkateboardTrick;
 
   if (menu.state.currentScreen !== "GAMEPLAY" || gameState.status !== "running") {
@@ -179,4 +180,9 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
   balance.updateBalance(deltaTime);
   scoring.updateScoring(deltaTime);
   hud.updateHUD(deltaTime);
+  audio.updateRolling(
+    gameState.player.speed,
+    gameState.player.grounded,
+    gameState.player.fallen,
+  );
 };

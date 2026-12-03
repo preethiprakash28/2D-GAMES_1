@@ -1,7 +1,7 @@
 "use strict";
 
 (function registerCollisionSystem() {
-  const { levels } = window.SkateboardTrick;
+  const { levels, audio } = window.SkateboardTrick;
   const MAX_SUPPORT_STEP = 14;
   const CROSSING_SAMPLES = 12;
   const surfaceCache = new WeakMap();
@@ -316,6 +316,7 @@
     collisionState.lastObstacleId = obstacle.id;
     collisionState.crashMessage = `CRASHED: ${label.toUpperCase()}`;
     collisionState.messageTimeRemaining = 2.2;
+    audio.playEffect("collision");
     window.SkateboardTrick.balance.triggerFall(
       `${collisionState.crashMessage} - COMBO FAILED`,
     );

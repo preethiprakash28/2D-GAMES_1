@@ -1,7 +1,7 @@
 "use strict";
 
 (function registerTrickSystem() {
-  const { gameState, scoring, collision, levels } = window.SkateboardTrick;
+  const { gameState, scoring, collision, levels, audio } = window.SkateboardTrick;
   const TRICK_CONFIG = Object.freeze({
     ollie: Object.freeze({ name: "Ollie", duration: 0.18, baseScore: 100 }),
     kickflip: Object.freeze({ name: "Kickflip", duration: 0.2, baseScore: 200 }),
@@ -102,6 +102,7 @@
       return false;
     }
 
+    const startsCombo = !comboState.active || comboState.comboCount === 0;
     if (comboState.successfulLanding || comboState.failed) {
       resetCombo();
     }
@@ -127,6 +128,10 @@
     if (gameState.player.fallen) {
       return false;
     }
+    audio.playEffect(trickType);
+    if (startsCombo) {
+      audio.playEffect("combo-start");
+    }
     return true;
   }
 
@@ -143,6 +148,7 @@
     trickState.progress = 1;
 
     const config = TRICK_CONFIG[trickState.trickType];
+    const previousMultiplier = comboState.multiplier;
     const multiplier = Math.min(comboState.comboCount + 1, 4);
     scoring.addTrickScore(config.baseScore, config.baseScore * multiplier);
     comboState.comboCount += 1;
@@ -154,6 +160,9 @@
     comboState.textAnimationElapsed = 0;
     comboState.textAnimationActive = true;
     levels.recordCompletedTrick(config.name);
+    if (comboState.multiplier > previousMultiplier) {
+      audio.playEffect("combo-multiplier");
+    }
   }
 
   function failCombo(message = "COMBO FAILED - NO SCORE") {
@@ -161,6 +170,7 @@
       return false;
     }
 
+    audio.playEffect("combo-failed");
     scoring.discardPendingScore();
     if (trickState.active) {
       trickState.active = false;
@@ -306,6 +316,12 @@
       unfinishedTrick,
       crashed,
     });
+    if (comboSuccessful && landingRecorded) {
+      audio.playEffect("combo-landed");
+    }
+    if (result.perfect) {
+      audio.playEffect("perfect-landing");
+    }
     return result.awardedPoints > 0;
   }
 

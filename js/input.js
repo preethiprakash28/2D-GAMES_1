@@ -1,7 +1,7 @@
 "use strict";
 
 (function registerKeyboardInput() {
-  const { gameState, playerController, skatepark } = window.SkateboardTrick;
+  const { gameState, playerController, skatepark, audio } = window.SkateboardTrick;
   const handledKeys = new Set([
     "ArrowLeft",
     "ArrowRight",
@@ -58,6 +58,7 @@
     if (menu && menu.isMenuInputActive()) {
       event.preventDefault();
       if (!event.repeat) {
+        audio.unlock();
         menu.handleMenuInput(event);
       }
       clearInput();
@@ -69,6 +70,9 @@
     }
 
     event.preventDefault();
+    if (!event.repeat) {
+      audio.unlock();
+    }
 
     if (
       event.repeat &&
@@ -99,6 +103,18 @@
 
     const wasPressed = pressedKeys.has(event.code);
     pressedKeys.add(event.code);
+    if (
+      !wasPressed &&
+      (
+        event.code === "ArrowRight" ||
+        (
+          (event.code === "ShiftLeft" || event.code === "ShiftRight") &&
+          controls.right
+        )
+      )
+    ) {
+      audio.playEffect("acceleration");
+    }
     if (
       event.code === "Space" &&
       !wasPressed &&
