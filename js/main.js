@@ -57,6 +57,7 @@ const CITY_BUILDINGS = [
   { x: 1086, width: 83, height: 156, color: "#7896a0" },
   { x: 1183, width: 97, height: 120, color: "#8da6a5" },
 ];
+const FINAL_BUILDING_COLORS = ["#302d63", "#39346e", "#494080", "#36336c"];
 const TREES = [70, 1205];
 const BUSHES = [350, 935, 1080];
 const STREETLIGHTS = [
@@ -146,11 +147,16 @@ function drawCityBackground() {
   context.closePath();
   context.fill();
 
-  for (const building of CITY_BUILDINGS) {
+  for (let index = 0; index < CITY_BUILDINGS.length; index += 1) {
+    const building = CITY_BUILDINGS[index];
     const top = 475 - building.height;
-    context.fillStyle = building.color;
+    context.fillStyle = gameState.currentLevel === 5
+      ? FINAL_BUILDING_COLORS[index % FINAL_BUILDING_COLORS.length]
+      : building.color;
     context.fillRect(building.x, top, building.width, building.height);
-    context.fillStyle = "rgb(226 244 234 / 48%)";
+    context.fillStyle = gameState.currentLevel === 5
+      ? "rgb(255 230 150 / 72%)"
+      : "rgb(226 244 234 / 48%)";
 
     for (let windowX = building.x + 12; windowX < building.x + building.width - 8; windowX += 22) {
       for (let windowY = top + 16; windowY < 460; windowY += 26) {
@@ -158,7 +164,9 @@ function drawCityBackground() {
       }
     }
 
-    context.fillStyle = "rgb(41 70 82 / 12%)";
+    context.fillStyle = gameState.currentLevel === 5
+      ? "rgb(15 19 57 / 24%)"
+      : "rgb(41 70 82 / 12%)";
     context.fillRect(building.x, top, 5, building.height);
   }
 }
@@ -191,15 +199,16 @@ function drawDistantStructures() {
   context.quadraticCurveTo(946, 435, 978, 456);
   context.stroke();
 
-  context.fillStyle = "#d3a85e";
+  const isFinalLevel = gameState.currentLevel === 5;
+  context.fillStyle = isFinalLevel ? "#53dccc" : "#d3a85e";
   context.fillRect(70, 432, 150, 26);
-  context.fillStyle = "#4f6b6b";
+  context.fillStyle = isFinalLevel ? "#282653" : "#4f6b6b";
   context.fillRect(70, 432, 150, 4);
   context.font = "700 12px system-ui, sans-serif";
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillStyle = "#fff8d8";
-  context.fillText("RIVERFRONT PARK", 145, 446);
+  context.fillText(isFinalLevel ? "ULTIMATE PARK" : "RIVERFRONT PARK", 145, 446);
 }
 
 function drawTree(x) {
@@ -241,9 +250,10 @@ function drawTrees() {
 }
 
 function drawFences() {
+  const isFinalLevel = gameState.currentLevel === 5;
   const fenceTop = 458;
   const fenceBottom = 505;
-  context.strokeStyle = "#41676a";
+  context.strokeStyle = isFinalLevel ? "#453d87" : "#41676a";
   context.lineWidth = 5;
   context.beginPath();
   context.moveTo(0, fenceTop);
@@ -252,7 +262,9 @@ function drawFences() {
   context.lineTo(skatepark.width, fenceBottom);
   context.stroke();
 
-  context.strokeStyle = "rgb(63 104 104 / 48%)";
+  context.strokeStyle = isFinalLevel
+    ? "rgb(119 102 221 / 58%)"
+    : "rgb(63 104 104 / 48%)";
   context.lineWidth = 2;
   for (let x = 25; x <= skatepark.width; x += 29) {
     context.beginPath();
@@ -261,19 +273,20 @@ function drawFences() {
     context.stroke();
   }
 
-  context.fillStyle = "#f3ca69";
+  context.fillStyle = isFinalLevel ? "#50e8df" : "#f3ca69";
   context.fillRect(0, fenceTop - 5, skatepark.width, 4);
   context.fillStyle = "rgb(255 255 255 / 40%)";
   context.fillRect(0, fenceBottom - 2, skatepark.width, 2);
 }
 
 function drawStreetlight(x, top) {
-  context.fillStyle = "#3e6668";
+  const isFinalLevel = gameState.currentLevel === 5;
+  context.fillStyle = isFinalLevel ? "#36336c" : "#3e6668";
   context.fillRect(x - 4, top + 22, 8, 505 - (top + 22));
-  context.fillStyle = "#55797a";
+  context.fillStyle = isFinalLevel ? "#554c9a" : "#55797a";
   context.fillRect(x - 8, 501, 16, 5);
 
-  context.strokeStyle = "#3e6668";
+  context.strokeStyle = isFinalLevel ? "#36336c" : "#3e6668";
   context.lineWidth = 7;
   context.lineCap = "round";
   context.beginPath();
@@ -282,36 +295,47 @@ function drawStreetlight(x, top) {
   context.lineTo(x + 23, top + 8);
   context.stroke();
 
-  context.fillStyle = "#ffe59a";
+  context.fillStyle = isFinalLevel ? "#73fff0" : "#ffe59a";
   context.beginPath();
   context.ellipse(x + 25, top + 12, 19, 9, 0, 0, Math.PI * 2);
   context.fill();
-  context.fillStyle = "rgb(255 231 148 / 22%)";
+  context.fillStyle = isFinalLevel
+    ? "rgb(90 238 226 / 28%)"
+    : "rgb(255 231 148 / 22%)";
   context.beginPath();
   context.ellipse(x + 25, top + 25, 29, 13, 0, 0, Math.PI * 2);
   context.fill();
 }
 
 function drawMiddleGround() {
+  const isFinalLevel = gameState.currentLevel === 5;
   for (const light of STREETLIGHTS) {
     drawStreetlight(light.x, light.top);
   }
 
-  context.fillStyle = "#344f5a";
+  context.save();
+  context.shadowColor = isFinalLevel ? "rgb(80 232 223 / 70%)" : "transparent";
+  context.shadowBlur = isFinalLevel ? 18 : 0;
+  context.fillStyle = isFinalLevel ? "#27244e" : "#344f5a";
   context.fillRect(515, 402, 250, 49);
-  context.fillStyle = "#f4c95d";
+  context.fillStyle = isFinalLevel ? "#50e8df" : "#f4c95d";
   context.fillRect(515, 402, 250, 6);
-  context.fillStyle = "#83c9bb";
+  context.fillStyle = isFinalLevel ? "#f24f88" : "#83c9bb";
   context.fillRect(527, 414, 5, 25);
   context.fillRect(748, 414, 5, 25);
   context.font = "800 20px system-ui, sans-serif";
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillStyle = "#f8fafc";
-  context.fillText("SKATE ZONE", 640, 430);
+  context.fillText(isFinalLevel ? "ULTIMATE ARENA" : "SKATE ZONE", 640, 430);
   context.font = "600 9px system-ui, sans-serif";
-  context.fillStyle = "#b8d7ce";
-  context.fillText("RIDE / CREATE / REPEAT", 640, 444);
+  context.fillStyle = isFinalLevel ? "#bafcf5" : "#b8d7ce";
+  context.fillText(
+    isFinalLevel ? "FINAL RUN / RIDE TO WIN" : "RIDE / CREATE / REPEAT",
+    640,
+    444,
+  );
+  context.restore();
 }
 
 function drawSkateparkGround() {

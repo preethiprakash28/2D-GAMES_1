@@ -7,6 +7,7 @@
     kickflip: Object.freeze({ name: "Kickflip", duration: 0.2, baseScore: 200 }),
     heelflip: Object.freeze({ name: "Heelflip", duration: 0.2, baseScore: 200 }),
     "shove-it": Object.freeze({ name: "Shove-it", duration: 0.18, baseScore: 150 }),
+    "varial-flip": Object.freeze({ name: "Varial Flip", duration: 0.22, baseScore: 260 }),
   });
   const trickState = {
     trickName: null,
@@ -59,25 +60,32 @@
     const progress = trickState.progress;
     const angleDirection = trickState.trickType === "heelflip" ? -1 : 1;
     const angle = progress * Math.PI * 2 * angleDirection;
+    const isVarialFlip = trickState.trickType === "varial-flip";
 
     visualTransform.type = trickState.trickType;
     visualTransform.progress = progress;
     visualTransform.playerLift = trickState.trickType === "ollie"
       ? -Math.sin(progress * Math.PI) * 22
       : 0;
-    visualTransform.boardScaleX = trickState.trickType === "shove-it" ? Math.cos(angle) : 1;
-    visualTransform.boardScaleY = trickState.trickType === "kickflip" ||
-      trickState.trickType === "heelflip"
+    visualTransform.boardScaleX = trickState.trickType === "shove-it" || isVarialFlip
       ? Math.cos(angle)
       : 1;
-    visualTransform.boardRotation = trickState.trickType === "shove-it"
+    visualTransform.boardScaleY = trickState.trickType === "kickflip" ||
+      trickState.trickType === "heelflip" ||
+      isVarialFlip
+      ? Math.cos(angle)
+      : 1;
+    visualTransform.boardRotation = trickState.trickType === "shove-it" || isVarialFlip
       ? Math.sin(angle) * 0.12
       : Math.sin(angle) * 0.035;
     visualTransform.boardOffsetY = trickState.trickType === "kickflip" ||
-      trickState.trickType === "heelflip"
+      trickState.trickType === "heelflip" ||
+      isVarialFlip
       ? Math.sin(angle) * 4
       : 0;
-    visualTransform.boardUnderside = trickState.trickType === "shove-it"
+    visualTransform.boardUnderside = isVarialFlip
+      ? visualTransform.boardScaleX < 0 || visualTransform.boardScaleY < 0
+      : trickState.trickType === "shove-it"
       ? visualTransform.boardScaleX < 0
       : visualTransform.boardScaleY < 0;
   }

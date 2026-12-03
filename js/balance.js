@@ -12,12 +12,14 @@
     kickflip: 6,
     heelflip: 7,
     "shove-it": 5,
+    "varial-flip": 9,
   });
   const TRICK_LEAN = Object.freeze({
     ollie: 0,
     kickflip: 1,
     heelflip: -1,
     "shove-it": 1,
+    "varial-flip": -1,
   });
   const DEFAULT_SETTINGS = Object.freeze({
     trickCostMultiplier: 1,

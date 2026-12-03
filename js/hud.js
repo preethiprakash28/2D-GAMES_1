@@ -514,7 +514,7 @@
     );
     drawFittedText(
       context,
-      "A/D Balance  |  Z/X/C/V Tricks  |  R Reset",
+      "A/D Balance  |  Z/X/C/V/B Tricks  |  R Reset",
       panel.x + 18,
       secondControlY,
       panel.width - 36,

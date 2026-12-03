@@ -17,12 +17,14 @@
     "KeyX",
     "KeyC",
     "KeyV",
+    "KeyB",
   ]);
   const trickKeys = Object.freeze({
     KeyZ: "ollie",
     KeyX: "kickflip",
     KeyC: "heelflip",
     KeyV: "shove-it",
+    KeyB: "varial-flip",
   });
   const pressedKeys = new Set();
   const controls = {

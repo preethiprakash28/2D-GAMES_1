@@ -28,6 +28,7 @@ Open `index.html` in a modern web browser.
 - X: Kickflip while airborne
 - C: Heelflip while airborne
 - V: Shove-it while airborne
+- B: Varial Flip while airborne
 - R: reset the player
 - P: pause or resume
 
@@ -36,10 +37,8 @@ platforms are implemented. Airborne tricks can be chained into combos; combo
 points use trick base values with x1/x2/x3/x4 combo multipliers and are banked
 only after a successful landing. Balance decreases from tricks and sustained
 leaning, recovers during normal riding, and can cause a temporary fall at zero.
-Collision data and reusable ground, platform, Bezier-ramp, and obstacle checks
-are prepared for exactly five level profiles. Dangerous obstacle collisions
-reuse the fall and combo-failure system. Full level layouts and level selection
-are not implemented yet. Trick and combo points are banked on a safe landing,
-with normal or perfect landing bonuses. Each of the five level profiles has
-its own score target; reaching a target is reported without starting level
-progression.
+The game contains exactly five configured levels with sequential unlocks,
+individual objectives, and score targets. Progress, completions, and best
+scores are saved in browser local storage. Safe, stable landings gate combo
+scoring and level objectives; dangerous obstacles reuse the existing fall and
+combo-failure system.

@@ -436,7 +436,7 @@
     const instructions = [
       ["MOVE", "Right Arrow accelerates; Left Arrow brakes or rolls backward."],
       ["JUMP", "Press Space while grounded to launch into the air."],
-      ["TRICKS", "Press Z for Ollie, X for Kickflip, C for Heelflip, or V for Shove-it."],
+      ["TRICKS", "Z Ollie | X Kickflip | C Heelflip | V Shove-it | B Varial Flip."],
       ["COMBOS", "Finish one trick, then start another before you land."],
       ["BALANCE", "Hold A or D to adjust balance; release to recover toward center."],
       ["SCORE", "Complete tricks and land safely to bank points toward the level target."],
@@ -590,26 +590,41 @@
     const level = levels.getLevelDefinition(gameState.currentLevel);
     const attempt = levels.getLevelAttempt(level.id);
     const score = scoring.getScoreSummary();
+    const finalLevel = level.id === levels.count;
+    const finalVictory = completed && finalLevel;
     context.fillStyle = "rgb(9 26 37 / 76%)";
     context.fillRect(0, 0, 1280, 720);
-    drawPanel(context, 330, 112, 620, 496, completed ? "#80d9b1" : "#f18474");
+    drawPanel(
+      context,
+      330,
+      112,
+      620,
+      496,
+      finalVictory ? "#ffd166" : completed ? "#80d9b1" : "#f18474",
+    );
 
     context.save();
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.font = "900 38px system-ui, sans-serif";
+    context.font = `900 ${finalVictory ? 34 : 38}px system-ui, sans-serif`;
     context.fillStyle = completed ? "#fff1b1" : "#ffc2b2";
     context.fillText(
-      completed ? `LEVEL ${level.id} COMPLETED!` : `LEVEL ${level.id} FAILED`,
+      finalVictory
+        ? "FINAL LEVEL COMPLETED!"
+        : completed
+          ? `LEVEL ${level.id} COMPLETED!`
+          : `LEVEL ${level.id} FAILED`,
       640,
       165,
     );
     context.font = "650 16px system-ui, sans-serif";
-    context.fillStyle = "#eff8e5";
+    context.fillStyle = finalVictory ? "#ffd166" : "#eff8e5";
     context.fillText(
-      completed
-        ? `${level.name} complete. Level ${level.id + 1} is now unlocked.`
-        : `Too many falls. Retry ${level.name} with a fresh attempt.`,
+      finalVictory
+        ? "ULTIMATE TRICK MASTER!"
+        : completed
+          ? `${level.name} complete. Level ${level.id + 1} is now unlocked.`
+          : `Too many falls. Retry ${level.name} with a fresh attempt.`,
       640,
       205,
       550,
@@ -653,15 +668,27 @@
         secondary: true,
         action: () => startGame(gameState.currentLevel),
       });
-      addButton(context, {
-        id: "level-completed-continue",
-        x: 660,
-        y: 545,
-        width: 200,
-        height: 54,
-        label: "CONTINUE",
-        action: () => changeMenuScreen("LEVEL_SELECT"),
-      });
+      if (finalLevel) {
+        addButton(context, {
+          id: "final-completed-main-menu",
+          x: 660,
+          y: 545,
+          width: 200,
+          height: 54,
+          label: "MAIN MENU",
+          action: () => changeMenuScreen("MAIN_MENU"),
+        });
+      } else {
+        addButton(context, {
+          id: "level-completed-continue",
+          x: 660,
+          y: 545,
+          width: 200,
+          height: 54,
+          label: "CONTINUE",
+          action: () => changeMenuScreen("LEVEL_SELECT"),
+        });
+      }
     } else {
       addButton(context, {
         id: "level-failed-retry",
@@ -672,16 +699,29 @@
         label: "RETRY",
         action: () => startGame(gameState.currentLevel),
       });
-      addButton(context, {
-        id: "level-failed-level-select",
-        x: 660,
-        y: 545,
-        width: 200,
-        height: 54,
-        label: "LEVEL SELECT",
-        secondary: true,
-        action: () => changeMenuScreen("LEVEL_SELECT"),
-      });
+      if (finalLevel) {
+        addButton(context, {
+          id: "final-failed-main-menu",
+          x: 660,
+          y: 545,
+          width: 200,
+          height: 54,
+          label: "MAIN MENU",
+          secondary: true,
+          action: () => changeMenuScreen("MAIN_MENU"),
+        });
+      } else {
+        addButton(context, {
+          id: "level-failed-level-select",
+          x: 660,
+          y: 545,
+          width: 200,
+          height: 54,
+          label: "LEVEL SELECT",
+          secondary: true,
+          action: () => changeMenuScreen("LEVEL_SELECT"),
+        });
+      }
     }
   }
 
