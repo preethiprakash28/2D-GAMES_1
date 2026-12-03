@@ -946,7 +946,7 @@
   }
 
   function drawMenu(context, playerRenderer, player) {
-    buttons = [];
+    buttons.length = 0;
     context.save();
     const transitionProgress = Math.min(menuState.transitionElapsed / 0.18, 1);
     context.globalAlpha *= transitionProgress *

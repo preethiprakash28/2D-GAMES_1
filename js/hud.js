@@ -266,9 +266,12 @@
     }
 
     const panel = { x: 437, y: 118, width: 406, height: 112 };
-    const completeCount = attempt.objectives.filter(
-      (objective) => objective.completed,
-    ).length;
+    let completeCount = 0;
+    for (const objective of attempt.objectives) {
+      if (objective.completed) {
+        completeCount += 1;
+      }
+    }
     drawPanel(context, panel, COLORS.gold);
     context.textBaseline = "middle";
     context.textAlign = "left";

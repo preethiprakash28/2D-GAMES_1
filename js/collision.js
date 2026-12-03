@@ -11,7 +11,7 @@
     lastObstacleId: null,
   };
 
-  function getPlayerBounds(player, positionX = player.positionX, positionY = player.positionY) {
+  function validatePlayerShape(player, positionX, positionY) {
     const shape = player.collisionBounds;
     if (
       !Number.isFinite(positionX) ||
@@ -27,6 +27,11 @@
       throw new RangeError("Player collision bounds must have finite offsets and positive dimensions.");
     }
 
+    return shape;
+  }
+
+  function getPlayerBounds(player, positionX = player.positionX, positionY = player.positionY) {
+    const shape = validatePlayerShape(player, positionX, positionY);
     const left = positionX + shape.offsetX - shape.width / 2;
     const top = positionY + shape.offsetY;
     return {
@@ -277,6 +282,13 @@
   }
 
   function detectObstacleCollision(player, previousPosition, currentPosition, obstacles) {
+    const shape = validatePlayerShape(
+      player,
+      previousPosition.x,
+      previousPosition.y,
+    );
+    validatePlayerShape(player, currentPosition.x, currentPosition.y);
+    const leftOffset = shape.offsetX - shape.width / 2;
     const distance = Math.max(
       Math.abs(currentPosition.x - previousPosition.x),
       Math.abs(currentPosition.y - previousPosition.y),
@@ -287,19 +299,21 @@
       const time = sample / samples;
       const x = previousPosition.x + (currentPosition.x - previousPosition.x) * time;
       const y = previousPosition.y + (currentPosition.y - previousPosition.y) * time;
-      const playerBounds = getPlayerBounds(player, x, y);
+      const left = x + leftOffset;
+      const right = left + shape.width;
+      const top = y + shape.offsetY;
+      const bottom = top + shape.height;
 
       for (const obstacle of obstacles) {
         if (!obstacle.dangerous) {
           continue;
         }
-        const obstacleBounds = {
-          left: obstacle.x,
-          right: obstacle.x + obstacle.width,
-          top: obstacle.y,
-          bottom: obstacle.y + obstacle.height,
-        };
-        if (intersectsAABB(playerBounds, obstacleBounds)) {
+        if (
+          left < obstacle.x + obstacle.width &&
+          right > obstacle.x &&
+          top < obstacle.y + obstacle.height &&
+          bottom > obstacle.y
+        ) {
           return obstacle;
         }
       }

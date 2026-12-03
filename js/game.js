@@ -152,6 +152,8 @@ window.SkateboardTrick = {
   }),
 };
 
+const previousPlayerPosition = { x: 0, y: 0 };
+
 window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
   const {
     gameState,
@@ -173,10 +175,8 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
     return;
   }
 
-  const previousPosition = {
-    x: gameState.player.positionX,
-    y: gameState.player.positionY,
-  };
+  previousPlayerPosition.x = gameState.player.positionX;
+  previousPlayerPosition.y = gameState.player.positionY;
   collision.updateCollision(deltaTime);
   const controls = input.getState();
   if (!gameState.player.fallen) {
@@ -187,7 +187,7 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
       skatepark.bounds,
     );
   }
-  physics.updatePhysics(deltaTime, previousPosition);
+  physics.updatePhysics(deltaTime, previousPlayerPosition);
   tricks.updateTrick(deltaTime);
   balance.updateBalance(deltaTime);
   scoring.updateScoring(deltaTime);

@@ -2,6 +2,8 @@
 
 (function registerPhysics() {
   const { gameState, input, levels, collision, scoring, audio } = window.SkateboardTrick;
+  const fallbackFrameStart = { x: 0, y: 0 };
+  const currentPosition = { x: 0, y: 0 };
 
   function resetVerticalVelocity() {
     gameState.player.verticalVelocity = 0;
@@ -127,10 +129,11 @@
       return;
     }
 
-    const frameStart = previousPosition || {
-      x: player.positionX,
-      y: player.positionY,
-    };
+    const frameStart = previousPosition || fallbackFrameStart;
+    if (!previousPosition) {
+      frameStart.x = player.positionX;
+      frameStart.y = player.positionY;
+    }
     const collisionData = levels.getCollisionData();
 
     if (player.grounded) {
@@ -150,10 +153,12 @@
     handleJump(input.consumeJumpPress());
 
     if (player.grounded) {
+      currentPosition.x = player.positionX;
+      currentPosition.y = player.positionY;
       const obstacle = collision.detectObstacleCollision(
         player,
         frameStart,
-        { x: player.positionX, y: player.positionY },
+        currentPosition,
         collisionData.obstacles,
       );
       if (obstacle) {
@@ -166,17 +171,15 @@
 
     updateAirMovement(deltaTime);
     applyGravity(deltaTime);
-    const nextPosition = {
-      x: player.positionX,
-      y: player.positionY + player.verticalVelocity * deltaTime,
-    };
-    player.positionY = nextPosition.y;
+    currentPosition.x = player.positionX;
+    currentPosition.y = player.positionY + player.verticalVelocity * deltaTime;
+    player.positionY = currentPosition.y;
     player.airTime += deltaTime;
 
     const obstacle = collision.detectObstacleCollision(
       player,
       frameStart,
-      nextPosition,
+      currentPosition,
       collisionData.obstacles,
     );
     if (obstacle) {
@@ -185,7 +188,7 @@
     }
 
     player.animationState = player.verticalVelocity < 0 ? "jumping" : "falling";
-    const landingSurface = checkGroundCollision(frameStart, nextPosition, collisionData);
+    const landingSurface = checkGroundCollision(frameStart, currentPosition, collisionData);
     if (landingSurface) {
       handleLanding(landingSurface);
     }
