@@ -51,6 +51,8 @@
       level.id !== index + 1 ||
       typeof level.name !== "string" ||
       level.name.length === 0 ||
+      !Number.isSafeInteger(level.scoreTarget) ||
+      level.scoreTarget <= 0 ||
       !level.collision ||
       !isSurface(level.collision.ground) ||
       !Array.isArray(level.collision.platforms) ||

@@ -39,4 +39,7 @@ leaning, recovers during normal riding, and can cause a temporary fall at zero.
 Collision data and reusable ground, platform, Bezier-ramp, and obstacle checks
 are prepared for exactly five level profiles. Dangerous obstacle collisions
 reuse the fall and combo-failure system. Full level layouts and level selection
-are not implemented yet.
+are not implemented yet. Trick and combo points are banked on a safe landing,
+with normal or perfect landing bonuses. Each of the five level profiles has
+its own score target; reaching a target is reported without starting level
+progression.

@@ -63,6 +63,7 @@ window.SkateboardTrick = {
       landingTime: 0,
       supportSurfaceId: "ground",
       fallen: false,
+      crashedThisJump: false,
       jumpPrepared: false,
       wheelRotation: 0,
       animationTime: 0,
@@ -150,6 +151,7 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
     tricks,
     balance,
     collision,
+    scoring,
   } = window.SkateboardTrick;
 
   if (gameState.status !== "running") {
@@ -173,4 +175,5 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
   physics.updatePhysics(deltaTime, previousPosition);
   tricks.updateTrick(deltaTime);
   balance.updateBalance(deltaTime);
+  scoring.updateScoring(deltaTime);
 };

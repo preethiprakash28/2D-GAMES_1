@@ -494,6 +494,7 @@
     player.animationState = "idle";
     player.grounded = true;
     player.fallen = false;
+    player.crashedThisJump = false;
     player.supportSurfaceId = "ground";
     player.airTime = 0;
     player.lastAirTime = 0;

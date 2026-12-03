@@ -1,6 +1,7 @@
 "use strict";
 
 (function registerCollisionSystem() {
+  const { levels } = window.SkateboardTrick;
   const MAX_SUPPORT_STEP = 14;
   const CROSSING_SAMPLES = 12;
   const surfaceCache = new WeakMap();
@@ -265,6 +266,16 @@
     return rampLanding;
   }
 
+  function isSafeLandingSurface(surface, collisionData = levels.getCollisionData()) {
+    if (!surface || typeof surface.id !== "string") {
+      return false;
+    }
+
+    return surface.id === collisionData.ground.id ||
+      collisionData.platforms.some((platform) => platform.id === surface.id) ||
+      collisionData.ramps.some((ramp) => ramp.id === surface.id);
+  }
+
   function detectObstacleCollision(player, previousPosition, currentPosition, obstacles) {
     const distance = Math.max(
       Math.abs(currentPosition.x - previousPosition.x),
@@ -333,6 +344,7 @@
     getPlayerBounds,
     getRampSurfaceY,
     handleObstacleCollision,
+    isSafeLandingSurface,
     intersectsAABB,
     updateCollision,
   });

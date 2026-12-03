@@ -1,7 +1,7 @@
 "use strict";
 
 (function registerTrickSystem() {
-  const { gameState } = window.SkateboardTrick;
+  const { gameState, scoring, collision, levels } = window.SkateboardTrick;
   const TRICK_CONFIG = Object.freeze({
     ollie: Object.freeze({ name: "Ollie", duration: 0.18, baseScore: 100 }),
     kickflip: Object.freeze({ name: "Kickflip", duration: 0.2, baseScore: 200 }),
@@ -135,6 +135,8 @@
     trickState.progress = 1;
 
     const config = TRICK_CONFIG[trickState.trickType];
+    const multiplier = Math.min(comboState.comboCount + 1, 4);
+    scoring.addTrickScore(config.baseScore, config.baseScore * multiplier);
     comboState.comboCount += 1;
     comboState.multiplier = Math.min(comboState.comboCount, 4);
     comboState.tricksPerformed.push(config.name);
@@ -150,6 +152,7 @@
       return false;
     }
 
+    scoring.discardPendingScore();
     if (trickState.active) {
       trickState.active = false;
       trickState.completed = false;
@@ -208,30 +211,52 @@
 
   function beginJump() {
     resetTrick();
+    scoring.beginJumpScoring();
   }
 
-  function handleLanding() {
-    if (trickState.active) {
+  function handleLanding(surface, balanceAtLanding) {
+    const player = gameState.player;
+    const balance = window.SkateboardTrick.balance;
+    const unfinishedTrick = trickState.active;
+    const safeLanding = collision.isSafeLandingSurface(
+      surface,
+      levels.getCollisionData(),
+    );
+    const crashed = player.fallen ||
+      balance.state.falling ||
+      player.crashedThisJump;
+
+    if (unfinishedTrick) {
       failTrick();
-      return false;
     }
 
-    if (!comboState.active || comboState.comboCount === 0) {
-      return false;
+    const comboSuccessful = !unfinishedTrick &&
+      comboState.active &&
+      comboState.comboCount > 0 &&
+      safeLanding &&
+      !crashed;
+    const comboScore = comboSuccessful ? comboState.currentComboScore : 0;
+
+    if (comboSuccessful) {
+      comboState.active = false;
+      comboState.successfulLanding = true;
+      comboState.failed = false;
+      comboState.outcome = "SUCCESS";
+      comboState.message = `LANDED +${comboScore}`;
+      comboState.scorePopupActive = false;
+      comboState.successEffectElapsed = 0;
+      comboState.successEffectActive = true;
     }
 
-    gameState.score += comboState.currentComboScore;
-    comboState.active = false;
-    comboState.successfulLanding = true;
-    comboState.failed = false;
-    comboState.outcome = "SUCCESS";
-    comboState.message = `LANDED +${comboState.currentComboScore}`;
-    comboState.scorePopup = comboState.currentComboScore;
-    comboState.scorePopupElapsed = 0;
-    comboState.scorePopupActive = true;
-    comboState.successEffectElapsed = 0;
-    comboState.successEffectActive = true;
-    return true;
+    const result = scoring.awardLanding({
+      comboScore,
+      comboSuccessful,
+      safeLanding,
+      balance: balanceAtLanding ?? balance.state.value,
+      unfinishedTrick,
+      crashed,
+    });
+    return result.awardedPoints > 0;
   }
 
   function updateComboFeedback(deltaTime) {
@@ -294,6 +319,7 @@
   }
 
   function resetTrick() {
+    scoring.discardPendingScore();
     trickState.trickName = null;
     trickState.trickType = null;
     trickState.duration = 0;

@@ -78,6 +78,7 @@
     balanceState.fallDirection = balanceState.lean < 0 ? -1 : 1;
     balanceState.fallMessage = message;
     player.fallen = true;
+    player.crashedThisJump = true;
     player.grounded = false;
     player.supportSurfaceId = null;
     player.verticalVelocity = 0;
@@ -188,6 +189,7 @@
     player.horizontalSpeed = 0;
     player.rotation = 0;
     player.fallen = false;
+    player.crashedThisJump = false;
     player.animationState = "landing";
     player.landingTime = 0.35;
 
@@ -270,6 +272,7 @@
       player.horizontalSpeed = 0;
       player.rotation = 0;
       player.fallen = false;
+      player.crashedThisJump = false;
       player.jumpPrepared = false;
       player.animationState = "idle";
     }

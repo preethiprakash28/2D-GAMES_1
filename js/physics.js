@@ -1,7 +1,7 @@
 "use strict";
 
 (function registerPhysics() {
-  const { gameState, input, levels, collision } = window.SkateboardTrick;
+  const { gameState, input, levels, collision, scoring } = window.SkateboardTrick;
 
   function resetVerticalVelocity() {
     gameState.player.verticalVelocity = 0;
@@ -19,6 +19,7 @@
     player.supportSurfaceId = null;
     player.verticalVelocity = -player.jumpStrength;
     player.airTime = 0;
+    player.crashedThisJump = false;
     player.landingTime = 0;
     player.jumpPrepared = false;
     player.animationState = "jumping";
@@ -93,6 +94,7 @@
 
     const comboWasActive = tricks.comboState.active;
     const comboCount = tricks.comboState.comboCount;
+    const balanceAtLanding = balance.state.value;
     player.positionY = surface.y;
     player.grounded = true;
     player.supportSurfaceId = surface.id;
@@ -107,7 +109,7 @@
       balance.applyLandingPenalty(comboCount);
     }
     if (!player.fallen) {
-      tricks.handleLanding();
+      tricks.handleLanding(surface, balanceAtLanding);
     }
   }
 
@@ -137,6 +139,7 @@
         player.supportSurfaceId = null;
         player.verticalVelocity = 0;
         player.animationState = "falling";
+        scoring.beginJumpScoring();
       }
     }
 

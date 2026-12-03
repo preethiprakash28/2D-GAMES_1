@@ -55,6 +55,7 @@
     if (!player) {
       return;
     }
+    const score = window.SkateboardTrick.scoring.state;
 
     if (combo.successEffectActive) {
       const progress = Math.min(
@@ -102,8 +103,8 @@
       context.restore();
     }
 
-    if (combo.scorePopupActive) {
-      const progress = Math.min(combo.scorePopupElapsed / combo.scorePopupDuration, 1);
+    if (score.popupActive) {
+      const progress = Math.min(score.popupElapsed / score.popupDuration, 1);
       context.save();
       context.globalAlpha = 1 - progress;
       context.textAlign = "center";
@@ -113,12 +114,14 @@
       context.shadowColor = "rgb(16 34 48 / 85%)";
       context.shadowBlur = 6;
       context.fillText(
-        `+${combo.scorePopup}`,
+        `+${score.popupPoints}`,
         player.positionX,
         player.positionY - player.height - 48 - progress * 48,
       );
       context.restore();
-    } else if (combo.failureMessageActive) {
+    }
+
+    if (combo.failureMessageActive) {
       const progress = Math.min(
         combo.failureMessageElapsed / combo.failureMessageDuration,
         1,
@@ -144,6 +147,7 @@
     const { state, comboState } = window.SkateboardTrick.tricks;
     const balanceState = window.SkateboardTrick.balance.state;
     const collisionState = window.SkateboardTrick.collision.state;
+    const score = window.SkateboardTrick.scoring.getScoreSummary();
     const hasCollisionMessage = collisionState.messageTimeRemaining > 0;
     const displayStatus = balanceState.falling ? "FALLEN" : state.status;
     const statusColor = displayStatus === "COMPLETED"
@@ -167,7 +171,10 @@
     const sequenceY = PANEL.y + 92;
     const potentialY = sequenceY + sequenceLines.length * 13 + 10;
     const outcomeY = potentialY + 20;
-    const progressBarY = outcomeY + (hasCollisionMessage ? 29 : 14);
+    const targetY = outcomeY + 15;
+    const trickPointsY = targetY + 15;
+    const bonusLineY = trickPointsY + 15;
+    const progressBarY = bonusLineY + (hasCollisionMessage ? 44 : 29);
     const progressTextY = progressBarY + 17;
     const controlsY = progressTextY + 18;
     const balanceY = controlsY + 20;
@@ -213,7 +220,35 @@
     );
     context.textAlign = "right";
     context.fillStyle = "#d9eff0";
-    context.fillText(`SCORE: ${window.SkateboardTrick.gameState.score}`, PANEL.x + PANEL.width - 18, potentialY);
+    context.fillText(`TOTAL: ${score.totalScore}`, PANEL.x + PANEL.width - 18, potentialY);
+
+    context.textAlign = "left";
+    context.fillText(`LEVEL SCORE: ${score.currentScore}`, PANEL.x + 18, targetY);
+    context.textAlign = "right";
+    context.fillText(`TARGET: ${score.levelScoreTarget}`, PANEL.x + PANEL.width - 18, targetY);
+
+    context.textAlign = "left";
+    context.fillStyle = "#ffe08a";
+    context.fillText(`LAST TRICK: ${score.lastTrickPoints}`, PANEL.x + 18, trickPointsY);
+    context.textAlign = "right";
+    context.fillStyle = "#d9eff0";
+    context.fillText(`REMAINING: ${score.pointsRemaining}`, PANEL.x + PANEL.width - 18, trickPointsY);
+
+    context.textAlign = "left";
+    context.fillStyle = "#b8ccd1";
+    context.fillText(`COMBO BONUS: ${score.comboBonus}`, PANEL.x + 18, bonusLineY);
+    context.textAlign = "right";
+    context.fillText(`LANDING: ${score.landingBonus}`, PANEL.x + PANEL.width - 18, bonusLineY);
+
+    context.textAlign = "left";
+    context.fillText(`BEST LEVEL: ${score.bestLevelScore}`, PANEL.x + 18, bonusLineY + 14);
+    context.textAlign = "right";
+    context.fillStyle = score.targetReached ? "#91e1a3" : "#b8ccd1";
+    context.fillText(
+      score.targetReached ? "TARGET REACHED" : `LEVEL ${score.currentLevel}`,
+      PANEL.x + PANEL.width - 18,
+      bonusLineY + 14,
+    );
 
     context.textAlign = "left";
     context.font = "700 11px system-ui, sans-serif";
@@ -232,7 +267,7 @@
       context.fillText(
         collisionState.crashMessage,
         PANEL.x + 18,
-        outcomeY + 15,
+        bonusLineY + 29,
       );
     }
 

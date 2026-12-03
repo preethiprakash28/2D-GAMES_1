@@ -4,6 +4,7 @@ window.SkateboardTrickLevelData = Object.freeze([
   Object.freeze({
     id: 1,
     name: "Beginner Skatepark",
+    scoreTarget: 500,
     collision: Object.freeze({
       ground: Object.freeze({ id: "ground", type: "ground", x: 0, y: 590, width: 1280 }),
       platforms: Object.freeze([
@@ -77,6 +78,7 @@ window.SkateboardTrickLevelData = Object.freeze([
   Object.freeze({
     id: 2,
     name: "Trick Combination",
+    scoreTarget: 1000,
     collision: Object.freeze({
       ground: Object.freeze({ id: "ground", type: "ground", x: 0, y: 590, width: 1280 }),
       platforms: Object.freeze([
@@ -134,6 +136,7 @@ window.SkateboardTrickLevelData = Object.freeze([
   Object.freeze({
     id: 3,
     name: "Balance Challenge",
+    scoreTarget: 1800,
     collision: Object.freeze({
       ground: Object.freeze({ id: "ground", type: "ground", x: 0, y: 590, width: 1280 }),
       platforms: Object.freeze([
@@ -191,6 +194,7 @@ window.SkateboardTrickLevelData = Object.freeze([
   Object.freeze({
     id: 4,
     name: "Advanced Skatepark",
+    scoreTarget: 2800,
     collision: Object.freeze({
       ground: Object.freeze({ id: "ground", type: "ground", x: 0, y: 590, width: 1280 }),
       platforms: Object.freeze([
@@ -248,6 +252,7 @@ window.SkateboardTrickLevelData = Object.freeze([
   Object.freeze({
     id: 5,
     name: "Ultimate Trick Challenge",
+    scoreTarget: 4000,
     collision: Object.freeze({
       ground: Object.freeze({ id: "ground", type: "ground", x: 0, y: 590, width: 1280 }),
       platforms: Object.freeze([
