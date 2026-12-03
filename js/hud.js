@@ -137,11 +137,14 @@
     if (gameState.status === "paused") {
       return "PAUSED";
     }
+    if (gameState.status === "level_completed") {
+      return "LEVEL COMPLETED";
+    }
+    if (gameState.status === "level_failed") {
+      return "LEVEL FAILED";
+    }
     if (player.fallen || balance.falling) {
       return "FALLING";
-    }
-    if (score.targetReached) {
-      return "LEVEL COMPLETED";
     }
     if (tricks.state.active) {
       return "TRICK ACTIVE";
@@ -156,7 +159,7 @@
   }
 
   function getStatusColor(status) {
-    if (status === "FALLING") {
+    if (status === "FALLING" || status === "LEVEL FAILED") {
       return COLORS.red;
     }
     if (status === "LEVEL COMPLETED" || status === "LANDED") {
@@ -254,6 +257,46 @@
       panel.x + panel.width - 18,
       panel.y + 80,
     );
+  }
+
+  function drawLevelObjectives(context, scale) {
+    if (gameState.currentLevel !== 1) {
+      return;
+    }
+    const attempt = levels.getLevelAttempt();
+    if (attempt.status === "INACTIVE") {
+      return;
+    }
+
+    const panel = { x: 437, y: 118, width: 406, height: 112 };
+    const completeCount = attempt.objectives.filter(
+      (objective) => objective.completed,
+    ).length;
+    drawPanel(context, panel, COLORS.gold);
+    context.textBaseline = "middle";
+    context.textAlign = "left";
+    context.fillStyle = COLORS.gold;
+    setFont(context, 11, 900, scale);
+    context.fillText(
+      `BEGINNER OBJECTIVES  ${completeCount}/${attempt.objectives.length}`,
+      panel.x + 16,
+      panel.y + 16,
+    );
+    attempt.objectives.forEach((objective, index) => {
+      const y = panel.y + 34 + index * 14;
+      context.fillStyle = objective.completed ? COLORS.green : COLORS.muted;
+      setFont(context, 8, 900, scale);
+      context.fillText(objective.completed ? "DONE" : "TODO", panel.x + 16, y);
+      context.fillStyle = objective.completed ? COLORS.text : COLORS.muted;
+      setFont(context, 9, objective.completed ? 750 : 600, scale);
+      context.textAlign = "left";
+      context.fillText(
+        objective.description,
+        panel.x + 59,
+        y,
+        panel.width - 75,
+      );
+    });
   }
 
   function getBalanceColor(value, falling) {
@@ -596,6 +639,7 @@
     drawLevelInfo(context, uiScale);
     drawScorePanel(context, score, gameStatus, uiScale);
     drawBalanceMeter(context, balanceState, uiScale);
+    drawLevelObjectives(context, uiScale);
     drawTrickInfo(context, player, trickState, score, uiScale);
     drawComboInfo(context, comboState, score, uiScale);
     drawPauseIndicator(context, collisionState, gameStatus, score, uiScale);

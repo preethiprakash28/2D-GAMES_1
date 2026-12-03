@@ -86,6 +86,46 @@
     ) {
       throw new Error(`Collision data for level ${index + 1} is incomplete.`);
     }
+
+    if (
+      level.id === 1 &&
+      (
+        !level.startingPosition ||
+        !Number.isFinite(level.startingPosition.x) ||
+        !Number.isFinite(level.startingPosition.y) ||
+        !Array.isArray(level.objectives) ||
+        level.objectives.length !== 5 ||
+        !level.objectives.every((objective) =>
+          objective &&
+          typeof objective.id === "string" &&
+          typeof objective.description === "string"
+        ) ||
+        !level.completionConditions ||
+        typeof level.completionConditions.requireGrounded !== "boolean" ||
+        typeof level.completionConditions.requireNoActiveTrick !== "boolean" ||
+        typeof level.completionConditions.requireNoActiveCombo !== "boolean" ||
+        !Number.isInteger(level.completionConditions.maximumFailedAttempts) ||
+        level.completionConditions.maximumFailedAttempts < 1 ||
+        !Number.isFinite(level.completionConditions.minimumLandingBalance) ||
+        level.completionConditions.minimumLandingBalance < 0 ||
+        !Array.isArray(level.safeLandingZones) ||
+        !level.safeLandingZones.every((zone) =>
+          zone &&
+          typeof zone.id === "string" &&
+          typeof zone.surfaceId === "string" &&
+          Number.isFinite(zone.x) &&
+          Number.isFinite(zone.width) &&
+          zone.width > 0
+        ) ||
+        level.safeLandingZones.some((zone) =>
+          zone.surfaceId !== level.collision.ground.id &&
+          !level.collision.platforms.some((platform) => platform.id === zone.surfaceId) &&
+          !level.collision.ramps.some((ramp) => ramp.id === zone.surfaceId)
+        )
+      )
+    ) {
+      throw new Error("Level 1 objectives, start position, or safe landing zones are incomplete.");
+    }
   }
 
   function createDefaultProgress() {
@@ -211,6 +251,49 @@
 
   const progressState = loadProgress();
   persistProgress();
+  const levelOneDefinition = definitions[0];
+  const levelOneAttempt = {
+    active: false,
+    status: "INACTIVE",
+    failedAttempts: 0,
+    lastFailure: "",
+    objectives: Object.fromEntries(
+      levelOneDefinition.objectives.map((objective) => [objective.id, false]),
+    ),
+  };
+
+  function resetLevelOneAttempt() {
+    levelOneAttempt.failedAttempts = 0;
+    levelOneAttempt.lastFailure = "";
+    levelOneAttempt.objectives = Object.fromEntries(
+      levelOneDefinition.objectives.map((objective) => [objective.id, false]),
+    );
+    levelOneAttempt.active = true;
+    levelOneAttempt.status = "IN_PROGRESS";
+  }
+
+  function getLevelAttempt() {
+    return Object.freeze({
+      active: levelOneAttempt.active,
+      status: levelOneAttempt.status,
+      failedAttempts: levelOneAttempt.failedAttempts,
+      remainingAttempts: Math.max(
+        0,
+        levelOneDefinition.completionConditions.maximumFailedAttempts -
+          levelOneAttempt.failedAttempts,
+      ),
+      lastFailure: levelOneAttempt.lastFailure,
+      objectives: Object.freeze(
+        levelOneDefinition.objectives.map((objective) =>
+          Object.freeze({
+            id: objective.id,
+            description: objective.description,
+            completed: levelOneAttempt.objectives[objective.id],
+          })
+        ),
+      ),
+    });
+  }
 
   function getLevelDefinition(levelId) {
     if (!Number.isInteger(levelId) || levelId < 1 || levelId > LEVEL_COUNT) {
@@ -274,12 +357,176 @@
     return score;
   }
 
+  function startLevelAttempt(levelId) {
+    getLevelDefinition(levelId);
+    if (levelId !== 1) {
+      levelOneAttempt.active = false;
+      levelOneAttempt.status = "INACTIVE";
+      return false;
+    }
+    resetLevelOneAttempt();
+    return true;
+  }
+
+  function recordCompletedTrick(trickName) {
+    if (!levelOneAttempt.active || typeof trickName !== "string") {
+      return false;
+    }
+    const ollieObjective = levelOneDefinition.objectives.find(
+      (objective) => objective.id === "ollie",
+    );
+    if (trickName !== ollieObjective.trickName) {
+      return false;
+    }
+    levelOneAttempt.objectives.ollie = true;
+    return true;
+  }
+
+  function recordAttemptFailure(reason) {
+    if (
+      !levelOneAttempt.active ||
+      levelOneAttempt.status !== "IN_PROGRESS"
+    ) {
+      return false;
+    }
+    if (typeof reason !== "string" || reason.trim() === "") {
+      throw new TypeError("Level attempt failure needs a message.");
+    }
+    levelOneAttempt.failedAttempts += 1;
+    levelOneAttempt.lastFailure = reason;
+    return true;
+  }
+
+  function recordLandingResult({
+    surface,
+    positionX,
+    trickLanded,
+    safeLanding,
+    balance,
+    unfinishedTrick,
+    crashed,
+  }) {
+    if (!levelOneAttempt.active || levelOneAttempt.status !== "IN_PROGRESS") {
+      return false;
+    }
+    if (
+      !surface ||
+      typeof surface.id !== "string" ||
+      !Number.isFinite(positionX) ||
+      typeof trickLanded !== "boolean" ||
+      typeof safeLanding !== "boolean" ||
+      !Number.isFinite(balance) ||
+      typeof unfinishedTrick !== "boolean" ||
+      typeof crashed !== "boolean"
+    ) {
+      throw new TypeError("Level 1 landing result is invalid.");
+    }
+
+    const safeZone = levelOneDefinition.safeLandingZones.find((zone) =>
+      zone.surfaceId === surface.id &&
+      positionX >= zone.x &&
+      positionX <= zone.x + zone.width
+    );
+    const minimumBalance =
+      levelOneDefinition.completionConditions.minimumLandingBalance;
+    const successfulLanding = trickLanded &&
+      safeLanding &&
+      Boolean(safeZone) &&
+      balance >= minimumBalance &&
+      !unfinishedTrick &&
+      !crashed;
+
+    if (successfulLanding) {
+      levelOneAttempt.objectives["land-trick"] = true;
+      levelOneAttempt.objectives.balance = true;
+      return true;
+    }
+
+    if (trickLanded || unfinishedTrick || crashed) {
+      recordAttemptFailure(
+        crashed
+          ? "Crash during landing"
+          : unfinishedTrick
+            ? "Trick was unfinished at landing"
+            : safeLanding
+              ? "Landing balance was too low"
+              : "Landing surface was unsafe",
+      );
+    }
+    return false;
+  }
+
+  function updateLevelAttempt({ player, score, trickState, comboState }) {
+    if (!levelOneAttempt.active) {
+      return "INACTIVE";
+    }
+    if (
+      !player ||
+      !Number.isFinite(player.positionX) ||
+      typeof player.grounded !== "boolean" ||
+      typeof player.fallen !== "boolean" ||
+      !score ||
+      !Number.isSafeInteger(score.currentScore) ||
+      !trickState ||
+      typeof trickState.active !== "boolean" ||
+      !comboState ||
+      typeof comboState.active !== "boolean"
+    ) {
+      throw new TypeError("Level 1 attempt state is invalid.");
+    }
+
+    const forwardObjective = levelOneDefinition.objectives.find(
+      (objective) => objective.id === "forward",
+    );
+    const scoreObjective = levelOneDefinition.objectives.find(
+      (objective) => objective.id === "score",
+    );
+    if (player.positionX >= forwardObjective.targetX) {
+      levelOneAttempt.objectives.forward = true;
+    }
+    if (score.currentScore >= scoreObjective.scoreTarget) {
+      levelOneAttempt.objectives.score = true;
+    }
+
+    if (
+      levelOneAttempt.failedAttempts >=
+        levelOneDefinition.completionConditions.maximumFailedAttempts &&
+      player.grounded &&
+      !player.fallen
+    ) {
+      levelOneAttempt.status = "FAILED";
+      return levelOneAttempt.status;
+    }
+
+    return "IN_PROGRESS";
+  }
+
+  function isLevelOneReadyToComplete(currentScore) {
+    const player = gameState.player;
+    const tricks = window.SkateboardTrick.tricks;
+    const conditions = levelOneDefinition.completionConditions;
+    return levelOneAttempt.active &&
+      levelOneAttempt.status === "IN_PROGRESS" &&
+      levelOneDefinition.objectives.every(
+        (objective) => levelOneAttempt.objectives[objective.id],
+      ) &&
+      currentScore >= levelOneDefinition.scoreTarget &&
+      (!conditions.requireGrounded || player.grounded) &&
+      !player.fallen &&
+      !player.crashedThisJump &&
+      (!conditions.requireNoActiveTrick || !tricks.state.active) &&
+      (!conditions.requireNoActiveCombo || !tricks.comboState.active);
+  }
+
   function completeLevel(levelId, currentScore) {
     const level = getLevelDefinition(levelId);
     if (!Number.isSafeInteger(currentScore) || currentScore < level.scoreTarget) {
       return false;
     }
     if (!isLevelUnlocked(levelId)) {
+      return false;
+    }
+    if (levelId === 1 && !isLevelOneReadyToComplete(currentScore)) {
       return false;
     }
 
@@ -297,6 +544,10 @@
       progressState.unlockedLevel = unlockedLevel;
       changed = true;
     }
+    if (levelId === 1) {
+      levelOneAttempt.active = false;
+      levelOneAttempt.status = "COMPLETED";
+    }
     if (changed) {
       persistProgress();
     }
@@ -308,12 +559,18 @@
     definitions,
     completeLevel,
     getCollisionData,
+    getLevelAttempt,
     getLevelDefinition,
     getBestScore,
     getProgress,
     isLevelCompleted,
     isLevelUnlocked,
     recordBestScore,
+    recordAttemptFailure,
+    recordCompletedTrick,
+    recordLandingResult,
     setSelectedLevel,
+    startLevelAttempt,
+    updateLevelAttempt,
   });
 })();

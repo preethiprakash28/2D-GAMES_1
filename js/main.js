@@ -457,6 +457,18 @@ function drawConfiguredLevelGeometry(level) {
     drawPlatform({ ...platform, height: 24 }, environment.platform);
   }
   for (const ramp of collisionData.ramps) {
+    context.fillStyle = "rgb(36 57 59 / 18%)";
+    context.beginPath();
+    context.ellipse(
+      (ramp.start.x + ramp.end.x) / 2,
+      skatepark.ground.y + 4,
+      Math.abs(ramp.end.x - ramp.start.x) / 2 + 15,
+      8,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    context.fill();
     drawRamp({ ...ramp, thickness: 28 }, environment.ramp);
   }
   for (const obstacle of collisionData.obstacles) {
@@ -671,15 +683,7 @@ function renderSceneLayers() {
   drawFences();
   drawMiddleGround();
   drawSkateparkGround();
-  if (level.id === 1) {
-    drawRamps();
-    drawHalfPipe();
-    drawStairs();
-    drawLedges();
-    drawRails();
-  } else {
-    drawConfiguredLevelGeometry(level);
-  }
+  drawConfiguredLevelGeometry(level);
   drawDecorations();
 }
 
@@ -697,7 +701,9 @@ function renderGame() {
   context.drawImage(sceneCanvas, 0, 0);
   if (
     menu.state.currentScreen === "GAMEPLAY" ||
-    menu.state.currentScreen === "PAUSED"
+    menu.state.currentScreen === "PAUSED" ||
+    menu.state.currentScreen === "LEVEL_COMPLETED" ||
+    menu.state.currentScreen === "LEVEL_FAILED"
   ) {
     tricks.drawTrick(context, playerRenderer, gameState.player);
     hud.drawHUD(context, gameState.player);

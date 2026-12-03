@@ -145,6 +145,7 @@
     comboState.outcome = "IN AIR";
     comboState.textAnimationElapsed = 0;
     comboState.textAnimationActive = true;
+    levels.recordCompletedTrick(config.name);
   }
 
   function failCombo(message = "COMBO FAILED - NO SCORE") {
@@ -251,6 +252,15 @@
     const result = scoring.awardLanding({
       comboScore,
       comboSuccessful,
+      safeLanding,
+      balance: balanceAtLanding ?? balance.state.value,
+      unfinishedTrick,
+      crashed,
+    });
+    levels.recordLandingResult({
+      surface,
+      positionX: player.positionX,
+      trickLanded: comboSuccessful,
       safeLanding,
       balance: balanceAtLanding ?? balance.state.value,
       unfinishedTrick,

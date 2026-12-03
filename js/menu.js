@@ -18,6 +18,8 @@
     SETTINGS: "settings",
     GAMEPLAY: "running",
     PAUSED: "paused",
+    LEVEL_COMPLETED: "level_completed",
+    LEVEL_FAILED: "level_failed",
   });
   const SCREENS = new Set(Object.keys(SCREEN_STATUS));
   const menuState = {
@@ -584,6 +586,94 @@
     });
   }
 
+  function drawLevelOutcome(context, completed) {
+    const attempt = levels.getLevelAttempt();
+    const score = scoring.getScoreSummary();
+    context.fillStyle = "rgb(9 26 37 / 76%)";
+    context.fillRect(0, 0, 1280, 720);
+    drawPanel(context, 330, 112, 620, 496, completed ? "#80d9b1" : "#f18474");
+
+    context.save();
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = "900 38px system-ui, sans-serif";
+    context.fillStyle = completed ? "#fff1b1" : "#ffc2b2";
+    context.fillText(
+      completed ? "LEVEL COMPLETED!" : "LEVEL FAILED",
+      640,
+      165,
+    );
+    context.font = "650 16px system-ui, sans-serif";
+    context.fillStyle = "#eff8e5";
+    context.fillText(
+      completed
+        ? "Beginner Skatepark complete. Level 2 is now unlocked."
+        : "Too many falls. Retry Beginner Skatepark with a fresh attempt.",
+      640,
+      205,
+      550,
+    );
+    context.font = "800 16px system-ui, sans-serif";
+    context.fillStyle = "#fff1b1";
+    context.fillText(
+      `FINAL SCORE  ${score.currentScore}     BEST  ${levels.getBestScore(1)}`,
+      640,
+      250,
+    );
+    context.textAlign = "left";
+    context.font = "900 14px system-ui, sans-serif";
+    context.fillStyle = "#ffdc8a";
+    context.fillText("LEVEL OBJECTIVES", 390, 292);
+    attempt.objectives.forEach((objective, index) => {
+      const y = 326 + index * 36;
+      context.font = "850 12px system-ui, sans-serif";
+      context.fillStyle = objective.completed ? "#80d9b1" : "#f3a292";
+      context.fillText(objective.completed ? "DONE" : "TODO", 390, y);
+      context.font = "650 13px system-ui, sans-serif";
+      context.fillStyle = "#f3f6e8";
+      fitText(context, objective.description, 450, y, 440);
+    });
+    if (!completed && attempt.lastFailure) {
+      context.textAlign = "center";
+      context.font = "650 12px system-ui, sans-serif";
+      context.fillStyle = "#ffc2b2";
+      context.fillText(attempt.lastFailure, 640, 514, 540);
+    }
+    context.restore();
+
+    if (completed) {
+      addButton(context, {
+        id: "level-completed-continue",
+        x: 510,
+        y: 545,
+        width: 260,
+        height: 54,
+        label: "CONTINUE",
+        action: () => changeMenuScreen("LEVEL_SELECT"),
+      });
+    } else {
+      addButton(context, {
+        id: "level-failed-retry",
+        x: 420,
+        y: 545,
+        width: 200,
+        height: 54,
+        label: "RETRY",
+        action: () => startGame(1),
+      });
+      addButton(context, {
+        id: "level-failed-level-select",
+        x: 660,
+        y: 545,
+        width: 200,
+        height: 54,
+        label: "LEVEL SELECT",
+        secondary: true,
+        action: () => changeMenuScreen("LEVEL_SELECT"),
+      });
+    }
+  }
+
   function drawNotice(context, x, y) {
     if (!menuState.notice) {
       return;
@@ -617,6 +707,10 @@
       drawSettings(context);
     } else if (menuState.currentScreen === "PAUSED") {
       drawPaused(context);
+    } else if (menuState.currentScreen === "LEVEL_COMPLETED") {
+      drawLevelOutcome(context, true);
+    } else if (menuState.currentScreen === "LEVEL_FAILED") {
+      drawLevelOutcome(context, false);
     }
   }
 
@@ -650,12 +744,20 @@
       return false;
     }
 
+    const level = levels.getLevelDefinition(levelId);
+    const startPosition = level.startingPosition || {
+      x: gameState.player.startX,
+      y: gameState.player.groundY,
+    };
     levels.setSelectedLevel(levelId);
+    gameState.player.startX = startPosition.x;
+    gameState.player.groundY = startPosition.y;
     tricks.resetTrick();
     playerController.resetPlayerPosition(gameState.player, window.SkateboardTrick.skatepark.bounds);
     balance.resetBalance();
     scoring.startLevel(levelId);
     collision.clearCollisionState();
+    levels.startLevelAttempt(levelId);
     changeMenuScreen("GAMEPLAY");
     return true;
   }
@@ -823,10 +925,21 @@
       hoverProgress.set(button.id, progress + (target - progress) * (1 - Math.exp(-14 * deltaTime)));
     }
 
-    if (menuState.currentScreen === "GAMEPLAY") {
+    if (
+      menuState.currentScreen === "GAMEPLAY" &&
+      gameState.currentLevel === 1
+    ) {
       const score = scoring.getScoreSummary();
-      if (score.targetReached) {
-        levels.completeLevel(gameState.currentLevel, score.currentScore);
+      const attemptStatus = levels.updateLevelAttempt({
+        player: gameState.player,
+        score,
+        trickState: tricks.state,
+        comboState: tricks.comboState,
+      });
+      if (attemptStatus === "FAILED") {
+        changeMenuScreen("LEVEL_FAILED");
+      } else if (levels.completeLevel(1, score.currentScore)) {
+        changeMenuScreen("LEVEL_COMPLETED");
       }
     }
   }

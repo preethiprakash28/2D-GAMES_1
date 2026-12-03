@@ -88,6 +88,7 @@
     player.rotation = 0;
     player.jumpPrepared = false;
 
+    window.SkateboardTrick.levels.recordAttemptFailure(message);
     window.SkateboardTrick.tricks.failCombo(message);
     input.clearInput();
     syncBalanceState();
