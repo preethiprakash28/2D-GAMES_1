@@ -134,7 +134,7 @@ window.SkateboardTrick = {
 };
 
 window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
-  const { gameState, skatepark, input, playerController, physics } = window.SkateboardTrick;
+  const { gameState, skatepark, input, playerController, physics, tricks } = window.SkateboardTrick;
 
   if (gameState.status !== "running") {
     return;
@@ -148,4 +148,5 @@ window.SkateboardTrick.updateGame = function updateGame(deltaTime) {
     skatepark.bounds,
   );
   physics.updatePhysics(deltaTime);
+  tricks.updateTrick(deltaTime);
 };

@@ -107,6 +107,7 @@
       return;
     }
 
+    window.SkateboardTrick.tricks.failTrick();
     player.positionY = surface.y;
     player.grounded = true;
     player.supportSurfaceId = surface.id;

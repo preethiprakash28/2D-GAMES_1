@@ -80,7 +80,15 @@
     }
   }
 
-  function drawSkateboard(context, player) {
+  function drawSkateboard(context, player, trickVisual = null) {
+    context.save();
+    context.translate(0, -25 + (trickVisual ? trickVisual.boardOffsetY : 0));
+    context.rotate(trickVisual ? trickVisual.boardRotation : 0);
+    context.scale(
+      trickVisual ? trickVisual.boardScaleX : 1,
+      trickVisual ? trickVisual.boardScaleY : 1,
+    );
+    context.translate(0, 25);
     drawSkateboardWheels(context, player.wheelRotation);
 
     context.strokeStyle = "#647884";
@@ -114,13 +122,13 @@
     context.lineTo(-36, -19);
     context.quadraticCurveTo(-42, -19, -44, -22);
     context.closePath();
-    context.fillStyle = "#ed8b4e";
+    context.fillStyle = trickVisual && trickVisual.boardUnderside ? "#35a9a0" : "#ed8b4e";
     context.fill();
     context.strokeStyle = OUTLINE;
     context.lineWidth = 3;
     context.stroke();
 
-    context.strokeStyle = "#ffe08a";
+    context.strokeStyle = trickVisual && trickVisual.boardUnderside ? "#f5e29b" : "#ffe08a";
     context.lineWidth = 3;
     context.beginPath();
     context.moveTo(-30, -29);
@@ -129,13 +137,14 @@
     context.lineTo(31, -29);
     context.stroke();
 
-    context.fillStyle = "#2c6970";
+    context.fillStyle = trickVisual && trickVisual.boardUnderside ? "#f4d36f" : "#2c6970";
     context.beginPath();
     context.arc(0, -25, 3.5, 0, Math.PI * 2);
     context.fill();
     context.strokeStyle = "#f8d879";
     context.lineWidth = 1.5;
     context.stroke();
+    context.restore();
   }
 
   function drawPlayerBody(context, player) {
@@ -326,7 +335,7 @@
     player.visualScaleY = player.height / BASE_HEIGHT;
   }
 
-  function drawPlayer(context, player) {
+  function drawPlayer(context, player, trickVisual = null) {
     updatePlayerVisuals(player);
 
     const ridingBob = player.animationState === "riding"
@@ -336,7 +345,11 @@
     const verticalScale = crouching ? (player.animationState === "landing" ? 0.9 : 0.94) : 1;
     const airborneTilt = player.animationState === "jumping" ? -0.035 : 0;
     context.save();
-    context.translate(player.positionX, player.positionY + ridingBob + (crouching ? 2 : 0));
+    const trickLift = trickVisual ? trickVisual.playerLift : 0;
+    context.translate(
+      player.positionX,
+      player.positionY + ridingBob + (crouching ? 2 : 0) + trickLift,
+    );
     context.rotate(player.rotation);
     context.scale(player.visualScaleX * player.direction, player.visualScaleY * verticalScale);
 
@@ -345,7 +358,7 @@
     context.ellipse(0, -1, 51, 8, 0, 0, Math.PI * 2);
     context.fill();
 
-    drawSkateboard(context, player);
+    drawSkateboard(context, player, trickVisual);
     context.save();
     context.translate(0, -65);
     context.rotate(airborneTilt);

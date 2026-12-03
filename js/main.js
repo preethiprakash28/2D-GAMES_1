@@ -1,6 +1,14 @@
 "use strict";
 
-const { gameState, skatepark, playerRenderer, input, updateGame } = window.SkateboardTrick;
+const {
+  gameState,
+  skatepark,
+  playerRenderer,
+  input,
+  tricks,
+  hud,
+  updateGame,
+} = window.SkateboardTrick;
 const canvas = document.getElementById("gameCanvas");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -604,7 +612,10 @@ function renderGame() {
   context = screenContext;
   clearCanvas();
   context.drawImage(sceneCanvas, 0, 0);
-  playerRenderer.drawPlayer(context, gameState.player);
+  if (!tricks.drawTrick(context, playerRenderer, gameState.player)) {
+    playerRenderer.drawPlayer(context, gameState.player);
+  }
+  hud.drawHUD(context);
 }
 
 let previousFrameTime = null;

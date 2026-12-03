@@ -10,7 +10,17 @@
     "ShiftRight",
     "KeyR",
     "KeyP",
+    "KeyZ",
+    "KeyX",
+    "KeyC",
+    "KeyV",
   ]);
+  const trickKeys = Object.freeze({
+    KeyZ: "ollie",
+    KeyX: "kickflip",
+    KeyC: "heelflip",
+    KeyV: "shove-it",
+  });
   const pressedKeys = new Set();
   const controls = {
     left: false,
@@ -54,6 +64,7 @@
 
     if (event.code === "KeyR") {
       playerController.resetPlayerPosition(gameState.player, skatepark.bounds);
+      window.SkateboardTrick.tricks.resetTrick();
       clearInput();
       return;
     }
@@ -62,6 +73,9 @@
     pressedKeys.add(event.code);
     if (event.code === "Space" && !wasPressed && gameState.status === "running") {
       controls.jumpPressed = true;
+    }
+    if (trickKeys[event.code] && !wasPressed && gameState.status === "running") {
+      window.SkateboardTrick.tricks.startTrick(trickKeys[event.code]);
     }
     updateControlState();
   }
